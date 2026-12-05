@@ -1,0 +1,17 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  webflux:
+    session:
+      timeout: 30m
+
+server:
+  address: 127.0.0.1
+  port: 8080
+
+chemist-shop:
+  security:
+    issuer-uri: "${KEYCLOAK_ISSUER_URI:http://127.0.0.1:8081/realms/chemist-shop}"
+    shop-id: "${APP_SHOP_ID:}"
+    cookie-secure: "${SESSION_COOKIE_SECURE:false}"
+    session-idle-timeout: 30m

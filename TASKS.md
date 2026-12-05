@@ -1,0 +1,11 @@
+# Tasks (in order)
+- [x] 1. Project setup, runs locally, one passing test
+- [ ] 2. Owner and staff login with roles
+- [ ] 3. Medicines: add, edit, search
+- [ ] 4. Batches and purchases
+- [ ] 5. Billing with loose units and batch selection
+- [ ] 6. Prescriptions
+- [ ] 7. Print and PDF
+- [ ] 8. Returns and cancellations
+- [ ] 9. Stock corrections and alerts
+- [ ] 10. Backups and spreadsheet import (ask the owner for rules first)

@@ -1,0 +1,280 @@
+.workspace {
+  width: min(100% - 48px, 1040px);
+  margin: 0 auto;
+  padding: 28px 0 24px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  color: #fff;
+  background: var(--green);
+  font-size: 21px;
+  font-weight: 750;
+}
+
+.topbar h1,
+.welcome h2,
+.check-card h3 {
+  margin: 0;
+  color: var(--ink);
+}
+
+.topbar h1 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.15px;
+}
+
+.local-badge {
+  margin-left: auto;
+  padding: 7px 10px;
+  border: 1px solid #d5e7db;
+  border-radius: 999px;
+  color: #286343;
+  background: #f0f7f2;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.welcome {
+  max-width: 650px;
+  padding: 56px 0 34px;
+}
+
+.welcome .eyebrow {
+  color: var(--green);
+}
+
+.welcome h2 {
+  max-width: 570px;
+  font-size: clamp(30px, 5vw, 46px);
+  line-height: 1.12;
+  letter-spacing: -1.7px;
+}
+
+.welcome-copy {
+  max-width: 590px;
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.check-card {
+  min-height: 188px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.card-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.service-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 10px;
+  color: #286343;
+  background: #eef6f0;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.database-icon {
+  color: #52607c;
+  background: #f0f2f7;
+}
+
+.check-card h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.service-status,
+.service-description {
+  min-height: 22px;
+  margin: 20px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.service-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-up {
+  color: #286343;
+}
+
+.status-down {
+  color: #a33a32;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #aeb8b0;
+}
+
+.status-up .status-dot {
+  background: #2f8a54;
+}
+
+.status-down .status-dot {
+  background: #c64a40;
+}
+
+.service-description {
+  min-height: 42px;
+  line-height: 1.6;
+}
+
+.check-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 7px;
+  color: #fff;
+  background: var(--green);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.secondary-button {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.role-badge {
+  margin-left: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #286343;
+  background: #eef6f0;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.error-message {
+  color: #a33a32;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.access-message {
+  margin-bottom: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.check-button:hover:not(:disabled) {
+  background: var(--green-dark);
+}
+
+.check-button:focus-visible {
+  outline: 3px solid #a9d2b6;
+  outline-offset: 2px;
+}
+
+.check-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.service-note {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 40px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.footer-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #aeb8b0;
+}
+
+@media (max-width: 640px) {
+  .workspace {
+    width: min(100% - 32px, 1040px);
+    padding-top: 18px;
+  }
+
+  .local-badge {
+    max-width: 98px;
+    text-align: center;
+  }
+
+  .welcome {
+    padding: 42px 0 26px;
+  }
+
+  .checks {
+    grid-template-columns: 1fr;
+  }
+}
