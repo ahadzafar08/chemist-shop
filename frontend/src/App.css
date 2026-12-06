@@ -663,3 +663,412 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- Header: backend status pill (left) and account area (right) ---- */
+.backend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.backend-pill:disabled {
+  cursor: wait;
+}
+
+.backend-pill:focus-visible {
+  outline: 3px solid #a9d2b6;
+  outline-offset: 2px;
+}
+
+.secondary-button.mini {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.account-corner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 13px;
+}
+
+.avatar {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--green);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.user-chip .role-badge {
+  margin-left: 0;
+}
+
+.corner-text {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+a.check-button {
+  text-decoration: none;
+}
+
+.access-message {
+  margin: 16px 0 0;
+}
+
+/* ---- Tabs ---- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 12px;
+  overflow-x: auto;
+}
+
+.tab {
+  margin-bottom: -1px;
+  padding: 11px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-current='page'] {
+  border-bottom-color: var(--green);
+  color: var(--green);
+}
+
+.tab:focus-visible {
+  outline: 3px solid #a9d2b6;
+  outline-offset: -3px;
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    flex-wrap: wrap;
+  }
+
+  .topbar .local-badge,
+  .secondary-button.mini {
+    display: none;
+  }
+
+  .account-corner {
+    margin-left: auto;
+  }
+}
+/* =====================================================================
+   THEME — paste at the very END of App.css (after App-additions.css).
+   To change the whole look, edit only the colours in this first block.
+   ===================================================================== */
+:root {
+  --brand: #2466e3;
+  --brand-dark: #4c78cd;
+  --brand-soft: #e6f4f2;
+  --brand-ring: rgb(8 12 12 / 0.18);
+  --brand-glow: rgb(41 3 3 / 0.2);
+  --page: #f3f5f8;
+  --surface-tint: #f8fbfb;
+  --danger: #b4189a;
+  --danger-soft: #fef3f2;
+  --shadow-sm: 0 1px 2px rgba(16, 41, 45, 0.05);
+  --shadow-md: 0 1px 2px rgba(16, 41, 45, 0.04), 0 10px 28px rgba(16, 41, 45, 0.06);
+
+  --green: var(--brand);
+  --green-dark: var(--brand-dark);
+  --ink: #10292d;
+  --muted: #5d7478;
+  --border: #dce8e8;
+}
+
+body {
+  background:
+          radial-gradient(900px 360px at 50% -120px, var(--brand-glow), transparent 70%),
+          var(--page);
+}
+
+.workspace {
+  padding-top: 20px;
+}
+
+/* ---- Header ---- */
+.topbar {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--shadow-md);
+}
+
+.brand-mark {
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  box-shadow: 0 4px 10px var(--brand-ring);
+}
+
+.local-badge,
+.role-badge,
+.service-icon {
+  border-color: transparent;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+}
+
+.backend-pill {
+  box-shadow: var(--shadow-sm);
+}
+
+.backend-pill:hover:not(:disabled) {
+  border-color: var(--brand);
+}
+
+.user-chip {
+  box-shadow: var(--shadow-sm);
+}
+
+.avatar {
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+}
+
+/* ---- Tabs: segmented control ---- */
+.tabs {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 18px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.tab {
+  margin: 0;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 9px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tab:hover {
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+
+.tab[aria-current='page'] {
+  border: 0;
+  color: #fff;
+  background: linear-gradient(180deg, var(--brand), var(--brand-dark));
+  box-shadow: 0 2px 8px var(--brand-ring);
+}
+
+.tab:focus-visible,
+.backend-pill:focus-visible,
+.check-button:focus-visible {
+  outline: 3px solid var(--brand-ring);
+  outline-offset: 2px;
+}
+
+/* ---- Hero when signed out ---- */
+.welcome {
+  position: relative;
+  max-width: none;
+  margin-top: 18px;
+  padding: 64px 44px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fff 0%, var(--brand-soft) 100%);
+  box-shadow: var(--shadow-md);
+}
+
+.welcome::after {
+  position: absolute;
+  top: -90px;
+  right: -70px;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--brand-glow), transparent 70%);
+  content: '';
+}
+
+.welcome > * {
+  position: relative;
+  z-index: 1;
+}
+
+.welcome .eyebrow,
+.catalog-heading .eyebrow {
+  color: var(--brand);
+}
+
+/* ---- Cards ---- */
+.medicine-catalog {
+  margin-top: 18px;
+  padding: 28px;
+  border-color: var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+}
+
+.catalog-heading h2 {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.4px;
+}
+
+.medicine-form,
+.medicine-results {
+  border-color: var(--border);
+}
+
+.purchase-line {
+  border-color: var(--border);
+  border-radius: 12px;
+  background: var(--surface-tint);
+}
+
+.purchase-row,
+.medicine-row {
+  padding-block: 16px;
+  border-bottom-color: var(--border);
+  transition: background 0.12s;
+}
+
+.purchase-row:hover,
+.medicine-row:hover {
+  background: var(--surface-tint);
+}
+
+/* ---- Form controls ---- */
+.search-row input,
+.medicine-fields input,
+.medicine-fields select,
+.bill-confirm select,
+.medicine-form > label input:not([type='checkbox']) {
+  min-height: 40px;
+  border-color: #cddcdc;
+  border-radius: 10px;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.search-row input:focus,
+.medicine-fields input:focus,
+.medicine-fields select:focus,
+.bill-confirm select:focus,
+.medicine-form > label input:focus {
+  border-color: var(--brand);
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--brand-ring);
+}
+
+.medicine-form > label {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* ---- Buttons ---- */
+.check-button {
+  min-height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--brand), var(--brand-dark));
+  box-shadow: 0 1px 2px rgba(16, 41, 45, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: filter 0.12s, transform 0.05s;
+}
+
+.check-button:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--brand), var(--brand-dark));
+  filter: brightness(1.08);
+}
+
+.check-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.secondary-button {
+  min-height: 40px;
+  border-radius: 10px;
+  border-color: #cddcdc;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.secondary-button:hover {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+/* ---- Messages ---- */
+.catalog-status {
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+  font-weight: 600;
+}
+
+p.error-message {
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.bill-total {
+  color: var(--brand-dark);
+  font-size: 18px;
+}
+
+.footer {
+  border-top-color: var(--border);
+}
+
+@media (max-width: 640px) {
+  .welcome {
+    padding: 40px 24px;
+  }
+
+  .medicine-catalog {
+    padding: 20px;
+  }
+}

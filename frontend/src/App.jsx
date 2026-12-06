@@ -5,12 +5,30 @@ import BatchInventory from './BatchInventory'
 import BillingManager from './BillingManager'
 import './App.css'
 
+async function requestHealth() {
+  try {
+    const response = await fetch('/api/health')
+    if (!response.ok) throw new Error(`Backend returned HTTP ${response.status}`)
+
+    const result = await response.json()
+    if (result.status !== 'UP') throw new Error('Backend returned an unexpected health status')
+
+    return { status: 'up' }
+  } catch (error) {
+    return {
+      status: 'down',
+      message: error instanceof Error ? error.message : 'Unknown request error',
+    }
+  }
+}
+
 function App() {
-  const [health, setHealth] = useState({ status: 'not-checked' })
+  const [health, setHealth] = useState({ status: 'checking' })
   const [account, setAccount] = useState({ status: 'checking' })
   const [csrfToken, setCsrfToken] = useState('')
   const [accessMessage, setAccessMessage] = useState('')
   const [batchRefresh, setBatchRefresh] = useState(0)
+  const [activeTab, setActiveTab] = useState('billing')
 
   useEffect(() => {
     let active = true
@@ -61,6 +79,9 @@ function App() {
 
     refreshAccount()
     loadCsrfToken()
+    requestHealth().then((result) => {
+      if (active) setHealth(result)
+    })
     const timer = window.setInterval(refreshAccount, 2000)
 
     return () => {
@@ -71,31 +92,17 @@ function App() {
 
   async function checkBackend() {
     setHealth({ status: 'checking' })
-
-    try {
-      const response = await fetch('/api/health')
-      if (!response.ok) throw new Error(`Backend returned HTTP ${response.status}`)
-
-      const result = await response.json()
-      if (result.status !== 'UP') throw new Error('Backend returned an unexpected health status')
-
-      setHealth({ status: 'up' })
-    } catch (error) {
-      setHealth({
-        status: 'down',
-        message: error instanceof Error ? error.message : 'Unknown request error',
-      })
-    }
+    setHealth(await requestHealth())
   }
 
   async function checkOwnerAccess() {
     setAccessMessage('')
     const response = await fetch('/api/owner/access', { credentials: 'same-origin' })
     setAccessMessage(response.status === 403
-      ? 'Access denied: this account does not have the OWNER role.'
-      : response.ok
-        ? 'Owner access is allowed.'
-        : `Owner access check returned HTTP ${response.status}.`)
+        ? 'Access denied: this account does not have the OWNER role.'
+        : response.ok
+            ? 'Owner access is allowed.'
+            : `Owner access check returned HTTP ${response.status}.`)
   }
 
   function signOut() {
@@ -117,114 +124,130 @@ function App() {
   }
 
   const healthMessage = {
-    'not-checked': 'Not checked yet',
     checking: 'Checking backend…',
-    up: 'Backend is responding',
-    down: health.message,
+    up: 'Backend is responding. Click to check again.',
+    down: `${health.message}. Click to check again.`,
   }[health.status]
+  const healthLabel = { checking: 'Backend…', up: 'Backend', down: 'Backend down' }[health.status]
+
+  const signedIn = account.status === 'signed-in'
+  const isOwner = signedIn && account.user.role === 'OWNER'
+  const tabs = [
+    { id: 'billing', label: 'Billing' },
+    { id: 'medicines', label: 'Medicines' },
+    { id: 'inventory', label: 'Inventory' },
+    ...(isOwner ? [{ id: 'purchases', label: 'Purchases' }] : []),
+  ]
+  const currentTab = tabs.some((tab) => tab.id === activeTab) ? activeTab : 'billing'
 
   return (
-    <main className="workspace">
-      <header className="topbar">
-        <div className="brand-mark" aria-hidden="true">C</div>
-        <div>
-          <p className="eyebrow">LOCAL WORKSPACE</p>
-          <h1>Chemist Shop</h1>
-        </div>
-        <span className="local-badge">Offline-ready setup</span>
-      </header>
-
-      <section className="welcome">
-        <p className="eyebrow">OWNER AND STAFF ACCESS</p>
-        <h2>Sign in to your local shop workspace.</h2>
-        <p className="welcome-copy">
-          Authentication is handled by the local Keycloak service. The browser
-          receives only an application session cookie; tokens stay on the backend.
-        </p>
-      </section>
-
-      <section className="checks" aria-label="Local services and account">
-        <article className="check-card">
-          <div className="card-heading">
-            <span className="service-icon" aria-hidden="true">ID</span>
-            <div>
-              <p className="eyebrow">SHOP ACCOUNT</p>
-              <h3>Your access</h3>
-            </div>
+      <main className="workspace">
+        <header className="topbar">
+          <div className="brand-mark" aria-hidden="true">C</div>
+          <div>
+            <p className="eyebrow">LOCAL WORKSPACE</p>
+            <h1>Chemist Shop</h1>
           </div>
-          {account.status === 'checking' && <p className="service-description" role="status">Checking your sign-in…</p>}
-          {account.status === 'signed-out' && (
-            <>
-              <p className="service-description">Sign in with your shop username and password.</p>
-              <a className="check-button" href="/oauth2/authorization/keycloak">Sign in</a>
-            </>
+          <button
+              type="button"
+              className={`backend-pill status-${health.status}`}
+              onClick={checkBackend}
+              disabled={health.status === 'checking'}
+              title={healthMessage}
+              aria-label={healthMessage}
+          >
+            <span className="status-dot" aria-hidden="true" />
+            {healthLabel}
+          </button>
+          {signedIn && (
+              <button type="button" className="secondary-button mini" onClick={checkOwnerAccess}>
+                Check owner access
+              </button>
           )}
-          {account.status === 'signed-in' && (
-            <>
-              <p className="service-description">
-                Signed in as <strong>{account.user.username}</strong>
+          <span className="local-badge">Offline-ready setup</span>
+
+          <div className="account-corner">
+            {account.status === 'checking' && <span className="corner-text" role="status">Checking sign-in…</span>}
+            {account.status === 'signed-out' && (
+                <a className="check-button" href="/oauth2/authorization/keycloak">Sign in</a>
+            )}
+            {signedIn && (
+                <>
+              <span className="user-chip">
+                <span className="avatar" aria-hidden="true">{account.user.username.charAt(0).toUpperCase()}</span>
+                <strong>{account.user.username}</strong>
                 <span className="role-badge">{account.user.role}</span>
+              </span>
+                  <button type="button" className="secondary-button" onClick={signOut}>Sign out</button>
+                </>
+            )}
+            {account.status === 'denied' && (
+                <>
+                  <span className="corner-text error-message" role="alert">Access denied: missing shop role or shop ID</span>
+                  <button type="button" className="secondary-button" onClick={signOut}>Sign out</button>
+                </>
+            )}
+          </div>
+        </header>
+
+        {account.status === 'unavailable' && (
+            <p className="error-message" role="alert">{account.message}</p>
+        )}
+        {accessMessage && <p className="access-message" role="status">{accessMessage}</p>}
+
+        {!signedIn && (
+            <section className="welcome">
+              <p className="eyebrow">OWNER AND STAFF ACCESS</p>
+              <h2>Sign in to your local shop workspace.</h2>
+              <p className="welcome-copy">
+                Authentication is handled by the local Keycloak service. The browser
+                receives only an application session cookie; tokens stay on the backend.
               </p>
-              <div className="account-actions">
-                <button type="button" className="check-button" onClick={checkOwnerAccess}>Check owner access</button>
-                <button type="button" className="secondary-button" onClick={signOut}>Sign out</button>
+            </section>
+        )}
+
+        {signedIn && (
+            <>
+              <nav className="tabs" aria-label="Shop sections">
+                {tabs.map((tab) => (
+                    <button
+                        key={tab.id}
+                        type="button"
+                        className="tab"
+                        aria-current={tab.id === currentTab ? 'page' : undefined}
+                        onClick={() => setActiveTab(tab.id)}
+                    >
+                      {tab.label}
+                    </button>
+                ))}
+              </nav>
+
+              <div className="tab-panel">
+                {currentTab === 'billing' && (
+                    <BillingManager
+                        csrfToken={csrfToken}
+                        role={account.user.role}
+                        onStockChanged={() => setBatchRefresh((current) => current + 1)}
+                    />
+                )}
+                {currentTab === 'medicines' && <MedicineCatalog csrfToken={csrfToken} />}
+                {currentTab === 'inventory' && <BatchInventory refreshKey={batchRefresh} />}
+                {currentTab === 'purchases' && isOwner && (
+                    <PurchaseManager
+                        csrfToken={csrfToken}
+                        onStockChanged={() => setBatchRefresh((current) => current + 1)}
+                    />
+                )}
               </div>
             </>
-          )}
-          {account.status === 'denied' && (
-            <p className="error-message" role="alert">Access denied: your account is missing a valid shop role or shop ID.</p>
-          )}
-          {account.status === 'unavailable' && (
-            <p className="error-message" role="alert">{account.message}</p>
-          )}
-          {accessMessage && <p className="access-message" role="status">{accessMessage}</p>}
-        </article>
+        )}
 
-        <article className="check-card">
-          <div className="card-heading">
-            <span className="service-icon" aria-hidden="true">API</span>
-            <div>
-              <p className="eyebrow">SPRING BOOT WEBFLUX</p>
-              <h3>Backend</h3>
-            </div>
-          </div>
-          <p className={`service-status status-${health.status}`} role="status">
-            <span className="status-dot" aria-hidden="true" />
-            {healthMessage}
-          </p>
-          <button
-            type="button"
-            className="check-button"
-            onClick={checkBackend}
-            disabled={health.status === 'checking'}
-          >
-            {health.status === 'checking' ? 'Checking…' : 'Check backend'}
-          </button>
-        </article>
-      </section>
-
-      {account.status === 'signed-in' && <MedicineCatalog csrfToken={csrfToken} />}
-      {account.status === 'signed-in' && <BatchInventory refreshKey={batchRefresh} />}
-      {account.status === 'signed-in' && (
-        <BillingManager
-          csrfToken={csrfToken}
-          role={account.user.role}
-          onStockChanged={() => setBatchRefresh((current) => current + 1)}
-        />
-      )}
-      {account.status === 'signed-in' && account.user.role === 'OWNER' && (
-        <PurchaseManager
-          csrfToken={csrfToken}
-          onStockChanged={() => setBatchRefresh((current) => current + 1)}
-        />
-      )}
-
-      <footer className="footer">
-        <span>Built for local use</span>
-        <span className="footer-dot" aria-hidden="true" />
-        <span>No external assets required</span>
-      </footer>
-    </main>
+        <footer className="footer">
+          <span>Built for local use</span>
+          <span className="footer-dot" aria-hidden="true" />
+          <span>No external assets required</span>
+        </footer>
+      </main>
   )
 }
 
