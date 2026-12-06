@@ -1,4 +1,6 @@
 spring:
+  codec:
+    max-in-memory-size: 25MB
   config:
     import: optional:file:.env[.properties]
   r2dbc:

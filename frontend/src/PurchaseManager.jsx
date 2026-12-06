@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import DataManagement from './DataManagement'
 
 const blankItem = () => ({
   medicineId: '',
@@ -237,6 +238,7 @@ function PurchaseManager({ csrfToken, onStockChanged }) {
             </article>
           ))}
       </div>
+      <DataManagement csrfToken={csrfToken} onDataChanged={onStockChanged} />
     </section>
   )
 }

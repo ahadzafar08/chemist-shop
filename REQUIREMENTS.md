@@ -49,7 +49,7 @@ Status: draft. Items under "Open questions" must not be guessed by AI tools.
 - Billing, printing and PDF download
 - Returns and cancellations
 - Low-stock and near-expiry alerts
-- Spreadsheet import and backups (backup to an online location waits for internet; frequency and restore rules are open)
+- Owner-only local backup and restore, plus spreadsheet import (the backup excludes Keycloak accounts and works without internet)
 
 ## User stories and acceptance criteria
 
@@ -162,7 +162,7 @@ Status: draft. Items under "Open questions" must not be guessed by AI tools.
 - Do not add AWS, Kubernetes, or Kafka yet; do not start Task 3.
 - Cancelled bill: nothing happens to the prescription; it stays used (interpretation, to confirm)
 - Other non-returnable medicines: none beyond the rules in story 10
-- No extra requirements for now (interpretation of "no", to confirm): data protection, access and retention; backup destination, frequency, encryption and restore test; spreadsheet import format and error handling; printer and barcode scanner. Backups and spreadsheet import remain version 1 features
+- Backups are manual, unencrypted, owner-only downloads and restores on the shop computer; restore replaces the current Chemist Shop records for that shop, and Keycloak accounts are excluded. CSV import uses one row per batch, validates the whole file with row-level problems, and writes all or none.
 - Rounding examples: 243 becomes 240; 247 becomes 245 (round down to a multiple of 5)
 - Task 5 billing: use the selected batch's MRP per smallest unit; no GST or discounts; keep totals exact with no bill rounding; assign sequential per-shop numbers such as `BILL-000001`; loose sales default off until enabled on the medicine
 - Task 8 returns: record complete-pack and loose-unit quantities separately on each new sale line; return only complete packs sold as packs; always restock an accepted return to its original batch; issue cash refunds regardless of the original payment method
@@ -174,7 +174,6 @@ Status: draft. Items under "Open questions" must not be guessed by AI tools.
 - [ ] Rounding: bill total or each line? Always down (248 to 245, 244 to 240)? Optional or automatic?
 - [ ] Has a chemist confirmed the prescription and rounding rules?
 - [ ] Data protection law (DPDP Act and Rules, main duties reported to start May 2027): check before real use
-- [ ] How should backups and spreadsheet import behave? Needed before building them
 
 ## Before real use
 Use made-up data until legal, tax and data protection checks are complete.

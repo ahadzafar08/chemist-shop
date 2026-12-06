@@ -10,4 +10,4 @@
 - [x] 7. Print and PDF
 - [x] 8. Returns and cancellations
 - [x] 9. Stock corrections and alerts
-- [ ] 10. Backups and spreadsheet import (ask the owner for rules first)
+- [x] 10. Backups and spreadsheet import

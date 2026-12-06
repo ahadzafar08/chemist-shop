@@ -182,6 +182,24 @@ To manually verify with made-up data, sell one complete pack and some loose unit
 
 To verify with made-up data, receive a batch, set a medicine's minimum stock level, and use **Inventory** to save a corrected quantity with a reason. Confirm the new quantity is shown, then open **Adjustment history** and check the previous/new quantities, owner username, reason and timestamp. Try submitting a negative quantity and verify it is rejected without changing stock. Sign in as staff and verify alerts and inventory remain visible but the correction and minimum-level controls are unavailable. For alert checks, set a minimum above available stock, then create batches that are expired, expiring within 90 days, and more than 90 days from expiry; confirm expired stock is excluded from the available-stock total and the expiry alerts classify each batch correctly. Automated tests cover correction validation and authorization, shop scoping, minimum-level persistence, low-stock calculation, expired-stock exclusion, and the default near-expiry boundary. The database-backed audit and migration check runs only when the purchase integration test is enabled against the disposable `chemist_test` database.
 
+### Task 10 backups and spreadsheet import
+
+The owner-only **Supplier purchases** section includes **Backups and spreadsheet import** tools. They work locally and do not include Keycloak accounts. Choose **Download backup** to save an unencrypted JSON file containing this shop's medicines, purchases, stock, bills, payments, returns, refunds, bill numbering and stock-correction history. Protect the file with the shop computer's Windows account and store a copy somewhere safe. The app does not upload it anywhere.
+
+**Restore backup** replaces all current Chemist Shop records for the signed-in shop. It asks for confirmation, checks that the file belongs to this shop and is structurally valid, and restores everything in one transaction. If a restore fails, the current data is kept. A backup is not encrypted, so do not share or leave it where other people can access it.
+
+For **Import CSV**, first download the template. Use UTF-8 CSV with one row per batch and these fields: brand name, composition, strength, dosage form, supplier name and bill number/date, batch number and expiry date, pack size, packs, purchase price per smallest unit and MRP per smallest unit. Use `YYYY-MM-DD` dates. Rows with the same supplier and bill number are grouped into one confirmed purchase. Existing medicines are reused when brand, composition, strength and dosage form match case-insensitively; multiple exact matches are rejected. New medicines default to no loose-unit sales and a minimum stock level of zero. The file is validated completely before any rows are saved, and all medicines, purchases and received stock commit together or not at all. The current file-size limit is 20 MB.
+
+To manually verify Task 10 using made-up data:
+
+1. As the owner, add a made-up medicine and receive a batch. Download a backup and confirm a JSON file is saved. Sign in as staff and verify **Supplier purchases** and its data tools are unavailable.
+2. Change a medicine name or batch quantity, then restore the downloaded file. Confirm the original medicine and quantity return. Try restoring a backup whose `shopId` was changed in a text editor; it should be rejected and the current data should remain unchanged.
+3. Download the CSV template and fill in two batches for one made-up supplier bill. Import it and confirm both batches and a single confirmed purchase appear.
+4. Make a copy of the CSV with an invalid date or missing required value. Import it and confirm the row number and problem are reported and that no medicines, purchases or stock from that file were added.
+5. Try importing a file containing an already-recorded supplier bill and verify it is rejected without changing data. Restart the backend and confirm imported data and restored records persist.
+
+Automated tests cover CSV quoting/header/row parsing, row validation, exact and ambiguous medicine matching, supplier-bill grouping, backup shop/shape/reference validation, and an integration test for database persistence and transaction rollback. Database-backed checks require the explicitly disposable `chemist_test` database; do not run them against the shop's data database. Manual UI, owner/staff access and restart checks remain owner-performed checks.
+
 ## Local Path setup
 - Docker
   - setx PATH "$env:PATH;C:\Users\Ahad Zafar\AppData\Local\Programs\DockerDesktop\resources\bin"

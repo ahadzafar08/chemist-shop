@@ -20,5 +20,16 @@ public interface MedicineRepository extends ReactiveCrudRepository<Medicine, UUI
 
     Mono<Medicine> findByIdAndShopId(UUID id, String shopId);
 
+    @Query("""
+            SELECT * FROM medicines
+            WHERE shop_id = :shopId
+              AND lower(btrim(brand_name)) = lower(btrim(:brandName))
+              AND lower(btrim(composition)) = lower(btrim(:composition))
+              AND lower(btrim(strength)) = lower(btrim(:strength))
+              AND lower(btrim(dosage_form)) = lower(btrim(:dosageForm))
+            """)
+    Flux<Medicine> findExactMatch(
+            String shopId, String brandName, String composition, String strength, String dosageForm);
+
     Mono<Void> deleteAllByShopId(String shopId);
 }
