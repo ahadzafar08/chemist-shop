@@ -46,5 +46,6 @@ class HealthControllerTest {
                 .uri("/logout")
                 .exchange()
                 .expectStatus().isForbidden();
+
     }
 }

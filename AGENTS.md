@@ -38,10 +38,11 @@
 - Create the first owner through a local setup step. The owner enters their own username and password.
   - The step must be safe to run again without creating another first owner.
   - Never add default or committed passwords.
-- Only the owner may create, disable, or reset staff accounts.
-  - For now, document how to do this in the Keycloak Admin Console.
-  - Use Keycloak's fine-grained admin permissions, scoped to staff management. Do not assign server-admin, realm-admin, or broad administrative roles to the owner.
-  - If the pinned Keycloak version cannot safely limit these permissions without enabling privilege escalation, tell the owner before implementing staff administration.
+- Only the owner may list, create, disable, enable, or reset STAFF accounts in their own shop through the backend.
+  - Do not give the owner any Keycloak administrative role.
+  - The backend uses a dedicated `chemist-shop` realm service account with only `realm-management/manage-users`. Do not grant `realm-admin`, `manage-realm`, or any role in the master realm.
+  - Enforce shop, role, owner, admin, and self-management restrictions in the backend. The browser cannot provide a role, shop ID, or group.
+  - If the backend needs more Keycloak permissions than `manage-users`, stop and report before adding them.
 - A disabled user's existing app session and a user's existing session after a role change must lose protected backend access within 5 seconds of the change being saved in Keycloak. Revalidate authorization against current account state; fail closed if that check cannot be completed. Test disable and role-change revocation and report measured delay.
 - Require passwords of at least 8 characters.
 - Lock an account for 15 minutes after 5 failed login attempts.

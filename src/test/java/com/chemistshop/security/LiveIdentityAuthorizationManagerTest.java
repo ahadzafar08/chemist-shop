@@ -46,6 +46,34 @@ class LiveIdentityAuthorizationManagerTest {
     }
 
     @Test
+    void ownerAndStaffCanReachTheMedicinesArea() {
+        when(authorizedClients.authorize(any()))
+                .thenReturn(Mono.just(client("owner-token")), Mono.just(client("staff-token")));
+        when(jwtDecoder.decode("owner-token")).thenReturn(Mono.just(jwt("owner-token", "OWNER")));
+        when(jwtDecoder.decode("staff-token")).thenReturn(Mono.just(jwt("staff-token", "STAFF")));
+
+        assertThat(check("/api/staff/medicines").block().isGranted()).isTrue();
+        assertThat(check("/api/staff/medicines").block().isGranted()).isTrue();
+    }
+
+    @Test
+    void onlyOwnerCanReachPurchasesWhileStaffCanReadBatchInventory() {
+        when(authorizedClients.authorize(any()))
+                .thenReturn(Mono.just(client("owner-token")), Mono.just(client("staff-token")),
+                        Mono.just(client("owner-token")), Mono.just(client("staff-token")),
+                        Mono.just(client("staff-token")), Mono.just(client("staff-token")));
+        when(jwtDecoder.decode("owner-token")).thenReturn(Mono.just(jwt("owner-token", "OWNER")));
+        when(jwtDecoder.decode("staff-token")).thenReturn(Mono.just(jwt("staff-token", "STAFF")));
+
+        assertThat(check("/api/owner/purchases").block().isGranted()).isTrue();
+        assertThat(check("/api/owner/purchases").block().isGranted()).isFalse();
+        assertThat(check("/api/owner/bills/123/cancel").block().isGranted()).isTrue();
+        assertThat(check("/api/owner/bills/123/cancel").block().isGranted()).isFalse();
+        assertThat(check("/api/staff/batches").block().isGranted()).isTrue();
+        assertThat(check("/api/staff/bills").block().isGranted()).isTrue();
+    }
+
+    @Test
     void deniesTokenWithoutShopOrRecognizedRole() {
         when(authorizedClients.authorize(any())).thenReturn(Mono.just(client("invalid-token")));
         when(jwtDecoder.decode("invalid-token")).thenReturn(Mono.just(jwtWithoutShopOrRole()));

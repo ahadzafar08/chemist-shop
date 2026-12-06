@@ -1,6 +1,14 @@
 spring:
   config:
     import: optional:file:.env[.properties]
+  r2dbc:
+    url: "r2dbc:postgresql://127.0.0.1:5433/${CHEMIST_DB_NAME:chemist_shop}"
+    username: "${CHEMIST_DB_USER:chemist_dev}"
+    password: "${CHEMIST_DB_PASSWORD:}"
+  flyway:
+    url: "jdbc:postgresql://127.0.0.1:5433/${CHEMIST_DB_NAME:chemist_shop}"
+    user: "${CHEMIST_DB_USER:chemist_dev}"
+    password: "${CHEMIST_DB_PASSWORD:}"
   webflux:
     session:
       timeout: 30m

@@ -16,13 +16,13 @@ Status: draft. Items under "Open questions" must not be guessed by AI tools.
 - The application has `OWNER` and `STAFF` roles. The backend enforces role permissions.
 - Every user is linked to a shop ID.
 - The owner can use all application features. Staff permissions are defined by the version 1 feature requirements.
-- Only the owner can create, disable, or reset staff accounts. For now, the owner manages staff in the Keycloak admin console, with only the permissions needed for those actions.
+- Only the owner can list, create, disable, enable, or reset STAFF accounts through the application, and only in their own shop. Do not give the owner any Keycloak administrative role. The backend uses a dedicated service account in the `chemist-shop` realm with only `realm-management/manage-users`; it must not receive `realm-admin`, `manage-realm`, or master-realm roles. The backend derives the shop from the signed-in owner and enforces the STAFF-only boundary. If it needs more than `manage-users`, stop and report before granting it.
 - Use local Keycloak for phase 1, with its own persistent database separate from the application database.
 - Login uses username and password through OpenID Connect Authorization Code flow with PKCE. The backend uses Spring Security WebFlux. The browser holds only an application session cookie, not access or refresh tokens.
 - Keep CSRF protection enabled. The session cookie must be HttpOnly and use SameSite; make the Secure flag configurable for local HTTP and future HTTPS hosting.
 - The shop ID comes only from the authenticated user's trusted identity, never from a browser request. A user without a shop ID or a recognized role has no application access.
 - A disabled user's existing app session, or a user's session after a role change, must lose protected backend access within 5 seconds after the change is saved in Keycloak. The backend revalidates current authorization and fails closed if it cannot do so.
-- Scope Keycloak owner permissions to staff management using fine-grained admin permissions. Do not grant server-admin, realm-admin, or broad administrative roles. If the pinned Keycloak version cannot enforce this safely, stop and report before implementing staff administration.
+- Do not give the owner Keycloak admin permissions. A dedicated backend service account may use only `manage-users` in the `chemist-shop` realm. Document that this role can manage users across that entire realm; backend checks, not Keycloak scoping, enforce same-shop staff management.
 - Local services bind to this computer only. Keep real secrets in a Git-ignored local secrets file and provide a placeholder example file without real values.
 - Keep Keycloak realm settings reproducible from project files; do not include users or secrets in the realm configuration.
 - Once images and dependencies are downloaded, application startup and login must work with internet access disconnected.
@@ -114,7 +114,7 @@ Status: draft. Items under "Open questions" must not be guessed by AI tools.
 - Total returns cannot exceed the quantity sold
 - Refund uses the amount actually paid, including discount and tax
 - Record reason, user and time
-- Stock returns to the original batch only if marked sellable; otherwise it stays unsellable
+- For this release, accepted returns always add stock to the original batch as sellable stock; expired items remain non-returnable
 - Return, refund record and stock change all succeed or all fail
 - Submitting a return twice records it only once
 
@@ -164,6 +164,9 @@ Status: draft. Items under "Open questions" must not be guessed by AI tools.
 - Other non-returnable medicines: none beyond the rules in story 10
 - No extra requirements for now (interpretation of "no", to confirm): data protection, access and retention; backup destination, frequency, encryption and restore test; spreadsheet import format and error handling; printer and barcode scanner. Backups and spreadsheet import remain version 1 features
 - Rounding examples: 243 becomes 240; 247 becomes 245 (round down to a multiple of 5)
+- Task 5 billing: use the selected batch's MRP per smallest unit; no GST or discounts; keep totals exact with no bill rounding; assign sequential per-shop numbers such as `BILL-000001`; loose sales default off until enabled on the medicine
+- Task 8 returns: record complete-pack and loose-unit quantities separately on each new sale line; return only complete packs sold as packs; always restock an accepted return to its original batch; issue cash refunds regardless of the original payment method
+- Prescription-required sales are deferred until the owner specifies the required prescription fields and rules; do not mark medicines as prescription-required or block sales for prescription details in this milestone
 
 ## Open questions
 - [ ] Prescription fields and retention: owner answered "none required", but Schedule H1 sales need a separate register (prescriber name and address, patient, drug, quantity), reported as kept for 3 years. Verify before real use

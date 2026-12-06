@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react'
+import MedicineCatalog from './MedicineCatalog'
+import PurchaseManager from './PurchaseManager'
+import BatchInventory from './BatchInventory'
+import BillingManager from './BillingManager'
 import './App.css'
 
 function App() {
@@ -6,6 +10,7 @@ function App() {
   const [account, setAccount] = useState({ status: 'checking' })
   const [csrfToken, setCsrfToken] = useState('')
   const [accessMessage, setAccessMessage] = useState('')
+  const [batchRefresh, setBatchRefresh] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -197,6 +202,22 @@ function App() {
           </button>
         </article>
       </section>
+
+      {account.status === 'signed-in' && <MedicineCatalog csrfToken={csrfToken} />}
+      {account.status === 'signed-in' && <BatchInventory refreshKey={batchRefresh} />}
+      {account.status === 'signed-in' && (
+        <BillingManager
+          csrfToken={csrfToken}
+          role={account.user.role}
+          onStockChanged={() => setBatchRefresh((current) => current + 1)}
+        />
+      )}
+      {account.status === 'signed-in' && account.user.role === 'OWNER' && (
+        <PurchaseManager
+          csrfToken={csrfToken}
+          onStockChanged={() => setBatchRefresh((current) => current + 1)}
+        />
+      )}
 
       <footer className="footer">
         <span>Built for local use</span>

@@ -241,6 +241,279 @@
   font-size: 11px;
 }
 
+.medicine-catalog {
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.catalog-heading,
+.medicine-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.catalog-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 22px;
+}
+
+.catalog-note {
+  max-width: 340px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.medicine-search {
+  margin-top: 22px;
+}
+
+.medicine-search label,
+.medicine-fields label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.search-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.search-row input,
+.medicine-fields input {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.medicine-fields select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.medicine-fields .checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.checkbox-field input {
+  width: 16px;
+  min-height: 16px;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+.search-row input {
+  flex: 1;
+}
+
+.medicine-form {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.medicine-form h3,
+.medicine-row h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.medicine-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.medicine-results {
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.purchase-line {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.purchase-line legend {
+  padding: 0 6px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.purchase-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.purchase-row h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.purchase-row p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.bill-total {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 750;
+  text-align: right;
+}
+
+.bill-confirm {
+  display: grid;
+  gap: 8px;
+  min-width: 150px;
+}
+
+.bill-confirm label {
+  display: grid;
+  gap: 5px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.bill-confirm select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.printable-bill {
+  display: none;
+}
+
+.invoice-header {
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.invoice-header h1 {
+  margin: 4px 0 12px;
+  color: #111;
+  font-size: 24px;
+}
+
+.invoice-header p,
+.invoice-payment,
+.invoice-footer {
+  margin: 5px 0;
+  color: #222;
+  font-size: 12px;
+}
+
+.invoice-items {
+  width: 100%;
+  border-collapse: collapse;
+  color: #111;
+  font-size: 12px;
+}
+
+.invoice-items th,
+.invoice-items td {
+  padding: 8px;
+  border: 1px solid #bbb;
+  text-align: left;
+}
+
+.invoice-items tfoot th {
+  text-align: right;
+}
+
+.invoice-payment {
+  margin-top: 18px;
+}
+
+.invoice-footer {
+  margin-top: 36px;
+  text-align: center;
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .printable-bill,
+  .printable-bill * {
+    visibility: visible !important;
+  }
+
+  .printable-bill {
+    position: absolute;
+    inset: 0;
+    display: block !important;
+    width: 100%;
+    padding: 0;
+    color: #111;
+    background: #fff;
+  }
+}
+
+.medicine-row {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.medicine-row p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.catalog-status {
+  color: #286343;
+  font-size: 13px;
+}
+
 .footer {
   display: flex;
   align-items: center;
@@ -275,6 +548,24 @@
   }
 
   .checks {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-heading,
+  .medicine-row {
+    align-items: flex-start;
+  }
+
+  .catalog-heading {
+    flex-direction: column;
+  }
+
+  .catalog-note {
+    margin: 0;
+    text-align: left;
+  }
+
+  .medicine-fields {
     grid-template-columns: 1fr;
   }
 }
