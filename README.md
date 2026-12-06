@@ -1,6 +1,7 @@
 # Chemist Shop
 
 Local development setup for the Chemist Shop project: a Spring Boot WebFlux backend, React/Vite frontend, and PostgreSQL in Docker Compose. Local services bind to this computer only. The medicines catalog, supplier purchases, and batch stock are stored in the Chemist Shop PostgreSQL database.
+![Screenshot 2026-12-07 013132.png](Screenshot%202026-12-07%20013132.png)
 
 ## Requirements
 
