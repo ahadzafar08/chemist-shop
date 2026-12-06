@@ -54,6 +54,10 @@ Saving creates a draft and does **not** change stock. Confirm the draft only aft
 
 Use **Inventory and expiry** to review batch numbers, stock quantities, expiry dates and per-unit prices. Batches are ordered by expiry; expired stock remains visible and marked for review. These records are available to later billing and stock features through the shop-scoped backend API.
 
+### Stock corrections and alerts
+
+The **Inventory** section shows low-stock medicines, expired batches, and batches expiring within the configured window (90 days by default; change `NEAR_EXPIRY_DAYS` in `.env` to adjust it). Available stock totals exclude expired batches. The owner can set a minimum stock level per medicine and correct a batch's on-hand quantity after entering a reason. Corrections cannot set a negative or unchanged quantity. Each saved correction updates stock and records the old and new quantities, reason, owner username, and time together. The owner can view a batch's correction history; staff can view inventory and alerts but cannot change stock or minimum levels.
+
 ### Billing
 
 The **Billing** section is available to owner and staff accounts. Select a medicine and batch; the earliest-expiring unexpired batch with stock is preselected. A sale can use multiple lines, including different batches of the same medicine, and each line keeps that batch's MRP per smallest unit. Expired and empty batches cannot be selected or sold.
@@ -117,7 +121,7 @@ Run backend tests:
 .\mvnw.cmd test
 ```
 
-The standard backend test run does not connect to a database. To additionally test migrations and repositories against a disposable PostgreSQL instance, use `chemist_test` on a port other than `5433`, set `MEDICINE_DB_INTEGRATION=true`, `PURCHASE_DB_INTEGRATION=true` and `BILLING_DB_INTEGRATION=true`, and override both database connection variables for that test process. Purchase and billing integration tests verify draft behavior, unit conversion, duplicate protection, idempotent confirmation, transaction rollback and concurrent sales. Do not point tests at the shop's data database.
+The standard backend test run does not connect to a database. To additionally test migrations and repositories against a disposable PostgreSQL instance, use `chemist_test` on a port other than `5433`, set `MEDICINE_DB_INTEGRATION=true`, `PURCHASE_DB_INTEGRATION=true` and `BILLING_DB_INTEGRATION=true`, and override both database connection variables for that test process. Purchase and billing integration tests verify draft behavior, unit conversion, duplicate protection, idempotent confirmation, stock correction audit history, transaction rollback and concurrent sales. Do not point tests at the shop's data database.
 
 Run frontend checks:
 
@@ -173,6 +177,10 @@ Sales now record full packs and loose units separately. On a confirmed bill, cho
 Only the owner sees **Cancel bill**. Cancellation requires a reason, preserves the bill marked `CANCELLED`, returns all stock to its original batch and records a cash refund for the amount actually paid. A bill with any return cannot be cancelled, and cancelled bills cannot be confirmed or cancelled again.
 
 To manually verify with made-up data, sell one complete pack and some loose units of a medicine with loose sales enabled. Return one pack and confirm the loose units cannot be selected, the refund is in cash for the pack's original price, and only the original batch's quantity increases. Try returning from an expired batch. Then make a separate sale, cancel it as the owner, and verify its original bill is still listed as cancelled; confirm a staff account cannot cancel a bill. Try cancelling a bill after recording a return. Automated integration tests resend a return with the same idempotency key and verify it is not duplicated; they also cover pack eligibility, expiry, over-returns, transactional rollback, cash refunds, stock restoration and cancellation constraints. These UI and role-specific checks still need to be done manually.
+
+### Task 9 stock corrections and alerts
+
+To verify with made-up data, receive a batch, set a medicine's minimum stock level, and use **Inventory** to save a corrected quantity with a reason. Confirm the new quantity is shown, then open **Adjustment history** and check the previous/new quantities, owner username, reason and timestamp. Try submitting a negative quantity and verify it is rejected without changing stock. Sign in as staff and verify alerts and inventory remain visible but the correction and minimum-level controls are unavailable. For alert checks, set a minimum above available stock, then create batches that are expired, expiring within 90 days, and more than 90 days from expiry; confirm expired stock is excluded from the available-stock total and the expiry alerts classify each batch correctly. Automated tests cover correction validation and authorization, shop scoping, minimum-level persistence, low-stock calculation, expired-stock exclusion, and the default near-expiry boundary. The database-backed audit and migration check runs only when the purchase integration test is enabled against the disposable `chemist_test` database.
 
 ## Local Path setup
 - Docker

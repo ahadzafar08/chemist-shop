@@ -61,7 +61,10 @@ class LiveIdentityAuthorizationManagerTest {
         when(authorizedClients.authorize(any()))
                 .thenReturn(Mono.just(client("owner-token")), Mono.just(client("staff-token")),
                         Mono.just(client("owner-token")), Mono.just(client("staff-token")),
-                        Mono.just(client("staff-token")), Mono.just(client("staff-token")));
+                        Mono.just(client("staff-token")), Mono.just(client("staff-token")),
+                        Mono.just(client("owner-token")), Mono.just(client("staff-token")),
+                        Mono.just(client("owner-token")), Mono.just(client("staff-token")),
+                        Mono.just(client("staff-token")));
         when(jwtDecoder.decode("owner-token")).thenReturn(Mono.just(jwt("owner-token", "OWNER")));
         when(jwtDecoder.decode("staff-token")).thenReturn(Mono.just(jwt("staff-token", "STAFF")));
 
@@ -71,6 +74,11 @@ class LiveIdentityAuthorizationManagerTest {
         assertThat(check("/api/owner/bills/123/cancel").block().isGranted()).isFalse();
         assertThat(check("/api/staff/batches").block().isGranted()).isTrue();
         assertThat(check("/api/staff/bills").block().isGranted()).isTrue();
+        assertThat(check("/api/owner/batches/123/adjustments").block().isGranted()).isTrue();
+        assertThat(check("/api/owner/batches/123/adjustments").block().isGranted()).isFalse();
+        assertThat(check("/api/owner/medicines/123/minimum-stock").block().isGranted()).isTrue();
+        assertThat(check("/api/owner/medicines/123/minimum-stock").block().isGranted()).isFalse();
+        assertThat(check("/api/staff/inventory/alerts").block().isGranted()).isTrue();
     }
 
     @Test

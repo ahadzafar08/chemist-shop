@@ -31,7 +31,7 @@ class MedicineServiceTest {
             UUID id = medicine.id() == null ? UUID.randomUUID() : medicine.id();
             return Mono.just(new Medicine(id, medicine.shopId(), medicine.brandName(),
                     medicine.composition(), medicine.strength(), medicine.dosageForm(), medicine.allowLooseSale(),
-                    medicine.createdAt(), medicine.updatedAt()));
+                    medicine.minimumStockQuantity(), medicine.createdAt(), medicine.updatedAt()));
         });
     }
 
@@ -61,7 +61,7 @@ class MedicineServiceTest {
         UUID id = UUID.randomUUID();
         Instant createdAt = Instant.parse("2026-01-01T00:00:00Z");
         Medicine existing = new Medicine(id, "shop-17", "Old Name", "ingredient", "10 mg", "Tablet", false,
-                createdAt, createdAt);
+                12, createdAt, createdAt);
         when(repository.findByIdAndShopId(id, "shop-17")).thenReturn(Mono.just(existing));
 
         Medicine updated = service.update("shop-17", id, input("New Name", "ingredient", "20 mg", "Capsule"))
@@ -71,8 +71,26 @@ class MedicineServiceTest {
         assertThat(updated.id()).isEqualTo(id);
         assertThat(updated.shopId()).isEqualTo("shop-17");
         assertThat(updated.brandName()).isEqualTo("New Name");
+        assertThat(updated.minimumStockQuantity()).isEqualTo(12);
         assertThat(updated.createdAt()).isEqualTo(createdAt);
         verify(repository).findByIdAndShopId(id, "shop-17");
+    }
+
+    @Test
+    void minimumStockLevelIsShopScopedAndCannotBeNegative() {
+        UUID id = UUID.randomUUID();
+        Instant now = Instant.parse("2026-01-01T00:00:00Z");
+        Medicine existing = new Medicine(id, "shop-17", "Sample", "ingredient", "10 mg", "Tablet", false,
+                0, now, now);
+        when(repository.findByIdAndShopId(id, "shop-17")).thenReturn(Mono.just(existing));
+
+        Medicine updated = service.setMinimumStockQuantity("shop-17", id, 15).block();
+
+        assertThat(updated.minimumStockQuantity()).isEqualTo(15);
+        assertThatThrownBy(() -> service.setMinimumStockQuantity("shop-17", id, -1).block())
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(((ResponseStatusException) error).getStatusCode())
+                        .isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
     @Test

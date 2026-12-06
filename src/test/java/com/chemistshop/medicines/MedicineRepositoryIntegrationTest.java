@@ -49,6 +49,7 @@ class MedicineRepositoryIntegrationTest {
 
         assertThat(created).isNotNull();
         assertThat(created.allowLooseSale()).isFalse();
+        assertThat(created.minimumStockQuantity()).isZero();
         assertThat(service.search(shopId, "sample brand").collectList().block())
                 .extracting(Medicine::id)
                 .containsExactly(created.id());

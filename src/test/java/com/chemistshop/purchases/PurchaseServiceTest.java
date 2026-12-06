@@ -143,7 +143,8 @@ class PurchaseServiceTest {
 
     private static Medicine medicine(UUID id) {
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
-        return new Medicine(id, "shop-17", "Sample", "made-up ingredient", "10 mg", "Tablet", false, now, now);
+        return new Medicine(id, "shop-17", "Sample", "made-up ingredient", "10 mg", "Tablet", false,
+                0, now, now);
     }
 
     private static Purchase purchase(UUID id, PurchaseStatus status) {

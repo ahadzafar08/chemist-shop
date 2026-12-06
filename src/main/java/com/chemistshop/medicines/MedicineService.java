@@ -32,4 +32,15 @@ public class MedicineService {
                 .map(medicine -> medicine.updateFrom(input, Instant.now()))
                 .flatMap(repository::save);
     }
+
+    public Mono<Medicine> setMinimumStockQuantity(String shopId, UUID id, int quantity) {
+        if (quantity < 0) {
+            return Mono.error(new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Minimum stock quantity cannot be negative."));
+        }
+        return repository.findByIdAndShopId(id, shopId)
+                .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND)))
+                .map(medicine -> medicine.withMinimumStockQuantity(quantity, Instant.now()))
+                .flatMap(repository::save);
+    }
 }

@@ -18,6 +18,8 @@ server:
   port: 8080
 
 chemist-shop:
+  inventory:
+    near-expiry-days: "${NEAR_EXPIRY_DAYS:90}"
   security:
     issuer-uri: "${KEYCLOAK_ISSUER_URI:http://127.0.0.1:8081/realms/chemist-shop}"
     shop-id: "${APP_SHOP_ID:}"

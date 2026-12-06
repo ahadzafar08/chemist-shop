@@ -509,6 +509,100 @@
   font-size: 12px;
 }
 
+.inventory-alerts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.alert-group {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fbfcfb;
+}
+
+.alert-group h3,
+.inventory-levels h3 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.alert-group p,
+.adjustment-history p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.inventory-levels {
+  margin-top: 24px;
+}
+
+.inventory-levels .medicine-row {
+  flex-wrap: wrap;
+}
+
+.inventory-levels h4,
+.inventory-batch h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.inline-form label {
+  display: grid;
+  gap: 5px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.inline-form input {
+  width: min(100%, 220px);
+  min-height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+
+.inventory-batch {
+  width: 100%;
+}
+
+.adjustment-history {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 7px;
+  background: #f5f7f5;
+}
+
+@media (max-width: 600px) {
+  .inline-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .inline-form input {
+    width: 100%;
+  }
+}
+
 .catalog-status {
   color: #286343;
   font-size: 13px;

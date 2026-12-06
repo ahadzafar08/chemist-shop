@@ -12,6 +12,7 @@ import com.chemistshop.medicines.Medicine;
 import com.chemistshop.medicines.MedicineInput;
 import com.chemistshop.medicines.MedicineRepository;
 import com.chemistshop.medicines.MedicineService;
+import org.springframework.web.server.ResponseStatusException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,12 @@ class PurchaseRepositoryIntegrationTest {
 
     @Autowired
     private StockBatchRepository batchRepository;
+
+    @Autowired
+    private StockAdjustmentRepository adjustmentRepository;
+
+    @Autowired
+    private StockManagementService stockManagementService;
 
     @Autowired
     private MedicineRepository medicineRepository;
@@ -135,6 +142,47 @@ class PurchaseRepositoryIntegrationTest {
                 .satisfies(batch -> assertThat(batch.purchaseLineId()).isEqualTo(lastLine.id()));
     }
 
+    @Test
+    void ownerStockCorrectionPersistsAuditAndRejectsNegativeQuantity() {
+        Medicine medicine = medicineService.create(shopId,
+                new MedicineInput("Sample", "made-up ingredient", "10 mg", "Tablet", false)).block();
+        medicine = medicineService.setMinimumStockQuantity(shopId, medicine.id(), 60).block();
+        assertThat(medicineRepository.findByIdAndShopId(medicine.id(), shopId).block().minimumStockQuantity())
+                .isEqualTo(60);
+        PurchaseView purchase = purchaseService.create(shopId, "owner",
+                input("Supplier A", "INV-004", List.of(line(medicine.id(), "LOT-8", 10, 5)))).block();
+        purchaseService.confirm(shopId, purchase.purchase().id(), "owner").block();
+        StockBatch batch = batchRepository.findAllByShopId(shopId).single().block();
+
+        StockAdjustment adjustment = stockManagementService.adjust(shopId, batch.id(), "owner",
+                new StockAdjustmentInput(25, "Physical count correction")).block();
+
+        assertThat(batchRepository.findByIdAndShopId(batch.id(), shopId).block().quantityOnHand()).isEqualTo(25);
+        assertThat(adjustment.previousQuantity()).isEqualTo(50);
+        assertThat(adjustment.newQuantity()).isEqualTo(25);
+        assertThat(adjustment.reason()).isEqualTo("Physical count correction");
+        assertThat(adjustment.adjustedBy()).isEqualTo("owner");
+        assertThat(adjustment.adjustedAt()).isNotNull();
+        assertThat(stockManagementService.history(shopId, batch.id()).collectList().block())
+                .singleElement()
+                .satisfies(saved -> {
+                    assertThat(saved.id()).isEqualTo(adjustment.id());
+                    assertThat(saved.previousQuantity()).isEqualTo(adjustment.previousQuantity());
+                    assertThat(saved.newQuantity()).isEqualTo(adjustment.newQuantity());
+                    assertThat(saved.reason()).isEqualTo(adjustment.reason());
+                    assertThat(saved.adjustedBy()).isEqualTo(adjustment.adjustedBy());
+                });
+
+        assertThatThrownBy(() -> stockManagementService.adjust(shopId, batch.id(), "owner",
+                new StockAdjustmentInput(-1, "Invalid negative count")).block())
+                .isInstanceOf(ResponseStatusException.class);
+        assertThat(batchRepository.findByIdAndShopId(batch.id(), shopId).block().quantityOnHand()).isEqualTo(25);
+        assertThat(stockManagementService.history(shopId, batch.id()).count().block()).isEqualTo(1);
+        assertThatThrownBy(() -> stockManagementService.adjust(shopId + "-other", batch.id(), "other",
+                new StockAdjustmentInput(10, "Other shop attempt")).block())
+                .isInstanceOf(ResponseStatusException.class);
+    }
+
     private static PurchaseInput input(String supplier, String billNumber, List<PurchaseLineInput> lines) {
         return new PurchaseInput(supplier, billNumber, LocalDate.parse("2026-10-01"), lines);
     }
@@ -145,6 +193,7 @@ class PurchaseRepositoryIntegrationTest {
     }
 
     private void removeShopRows(String id) {
+        adjustmentRepository.deleteAllByShopId(id).block();
         batchRepository.deleteAllByShopId(id).block();
         lineRepository.deleteAllByShopId(id).block();
         purchaseRepository.deleteAllByShopId(id).block();
