@@ -1,120 +1,77 @@
-# Chemist Shop
+*Weekend AI Practice- 🚀 Built this app in just 8 hours over the weekend; leveraging AGENTS.md, REQUIREMENTS.md, and TASKS.md throughout the development process. Commits attached as evidence ;)*
 
-Local development setup for the Chemist Shop project: a Spring Boot WebFlux backend, React/Vite frontend, and PostgreSQL in Docker Compose. Local services bind to this computer only. The medicines catalog, supplier purchases, and batch stock are stored in the Chemist Shop PostgreSQL database.
-![Screenshot 2026-12-07 013132.png](Screenshot%202026-12-07%20013132.png)
+# **Chemist Shop**
 
-## Requirements
+A locally hosted medicine-shop application for managing medicine details, supplier purchases, batch stock, sales, returns, and shop data. It runs on one computer with a local database and identity provider; the application does not depend on a cloud service for billing.(Phase 1)
 
-- Java JDK 25
-- Node.js and npm
-- Docker Desktop with Docker Compose v2
+`NOTE :  Phase 2 will include Kafka integration for bill messaging, AWS integration, and DynamoDB Streams to support event-driven workflows. The application will be fully hosted on AWS.`
 
-No separate Maven installation is needed; use the included Maven wrapper.
+## Sample Webpage - 
+![Chemist Shop screenshot](./Screenshot%202026-12-07%20013132.png)
 
-## Local configuration
+## What it does
 
-Copy the placeholder settings file and replace the two database passwords with made-up local development values:
+- **Medicines:** maintain a shop's medicine catalogue, including brand, composition, strength, dosage form, and price details.
+- **Purchases and stock:** record supplier purchases and receive stock into batches, preserving batch and expiry information.
+- **Stock corrections and alerts:** let the owner adjust batch quantities with a reason, prevent negative stock, and configure minimum stock levels to identify low-stock medicines.
+- **Billing:** create sales from available batches, update stock as part of the sale, and print bills.
+- **Returns and cancellations:** record returns against bills; restrict bill cancellation to the owner.
+- **Backup, restore, and import:** create and restore shop-data backups and import batch-based CSV purchase data. Imports are validated as a whole before being applied.
+- **Access control:** sign in through the locally hosted Keycloak identity provider. Owner and staff permissions are checked by the backend.
 
-```powershell
-Copy-Item .env.example .env
-notepad .env
-```
+**Not included in this version:** prescriptions and owner-managed staff account administration. Staff administration requires additional Keycloak permission decisions and is not enabled.
 
-`.env` is ignored by Git. Never put real passwords in `.env.example` or commit `.env`.
+## Architecture
 
-## Start the services
+| Component | Technology | Local address |
+|---|---|---|
+| Application API | Java 25, Spring Boot 3.5.8, WebFlux | `http://127.0.0.1:8080` |
+| Shop data | PostgreSQL 17, R2DBC; Flyway migrations | `127.0.0.1:5433` |
+| Identity provider | Keycloak 26.8.2, with a separate PostgreSQL database | `http://127.0.0.1:8081` |
+| Web interface | React 19, Vite | `http://127.0.0.1:5173` |
+| Local orchestration | Docker Compose | — |
 
-Download dependencies and images once while internet access is available:
+Services bind to the local computer only. The shop database and Keycloak database are separate; Keycloak realm configuration is stored in the project.
 
-```powershell
-cd frontend
-npm ci
-cd ..
-docker compose pull postgres keycloak
-```
+## Run locally
 
-Then start PostgreSQL and Keycloak:
+Requirements: Docker Desktop with Docker Compose, Java 25, and Node.js/npm for frontend development and checks.
 
-```powershell
-docker compose up -d postgres keycloak
-docker compose ps
-```
+1. Copy `.env.example` to `.env` and set unique local values for the database and application settings. Do not commit `.env`; it is ignored by Git.
+2. Start the local services from the project directory:
 
-The application database is exposed at `127.0.0.1:5433`; Keycloak is at `http://127.0.0.1:8081`. The Keycloak realm definition is in `keycloak/realm/chemist-shop-realm.json`, and its database is stored separately from the Chemist Shop database.
-When the backend starts, Flyway creates the catalog tables in the Chemist Shop database from the checked-in migrations.
+   ```powershell
+   docker compose up --build
+   ```
 
-### Medicines catalog
+3. In a second PowerShell terminal, create the first owner using the local setup script. It prompts for the owner's credentials:
 
-After signing in, use **Medicines** to add and edit entries or search by brand name or composition. Enter a brand name, composition, strength and dosage form. The backend derives the shop from the signed-in user's verified identity; it does not accept a shop ID from the form or request.
+   ```powershell
+   .\scripts\New-FirstOwner.ps1
+   ```
 
-### Batches and supplier purchases
+   The setup is safe to rerun and does not create another first owner.
 
-The owner can record a purchase using **Supplier purchases**. Enter the supplier name, supplier bill number and date, then add each medicine line with its batch number, expiry date, smallest sellable units per pack, number of packs, purchase price per smallest unit and MRP per smallest unit. For example, 5 packs of 10 convert to 50 stock units.
+4. Open `http://127.0.0.1:5173` and sign in. To stop the services, press `Ctrl+C` in the Compose terminal.
 
-Saving creates a draft and does **not** change stock. Confirm the draft only after checking it against the supplier bill; confirmation adds its batch quantities to inventory in one database transaction. Confirming the same purchase again does not add stock twice. Reusing the same supplier bill number for the same supplier is blocked within a shop, ignoring case and surrounding spaces. A staff account may see batch inventory but cannot create or confirm purchases.
+The browser receives only an application session cookie; access and refresh tokens are not stored in browser storage. Set `SESSION_COOKIE_SECURE` according to whether the local app is served over HTTP or HTTPS.
 
-Use **Inventory and expiry** to review batch numbers, stock quantities, expiry dates and per-unit prices. Batches are ordered by expiry; expired stock remains visible and marked for review. These records are available to later billing and stock features through the shop-scoped backend API.
+### Database access
 
-### Stock corrections and alerts
+Connect a local database client such as DBeaver to the **shop** database using the `CHEMIST_DB_*` values in `.env`, host `127.0.0.1`, and port `5433`. Use the separate `KEYCLOAK_DB_*` settings only when you specifically need to inspect Keycloak's database. Do not change application tables directly unless you understand the consequences.
 
-The **Inventory** section shows low-stock medicines, expired batches, and batches expiring within the configured window (90 days by default; change `NEAR_EXPIRY_DAYS` in `.env` to adjust it). Available stock totals exclude expired batches. The owner can set a minimum stock level per medicine and correct a batch's on-hand quantity after entering a reason. Corrections cannot set a negative or unchanged quantity. Each saved correction updates stock and records the old and new quantities, reason, owner username, and time together. The owner can view a batch's correction history; staff can view inventory and alerts but cannot change stock or minimum levels.
+## Key design and data rules
 
-### Billing
+- The backend derives the shop scope and role from the authenticated identity. Requests from the browser cannot select a shop or grant themselves a role.
+- Protected requests check current account and authorization state; authorization failures are denied rather than trusted from an old browser session.
+- Spring Security WebFlux uses OpenID Connect Authorization Code flow with PKCE, CSRF protection, and an HttpOnly, SameSite application session cookie.
+- Money uses decimal-safe types. Billing and related stock changes are performed transactionally so a failed sale cannot leave its stock update partially applied.
+- Stock is tracked by batch, including expiry. Corrections require a reason and quantities cannot go below zero.
+- CSV purchase import expects one row per batch. Rows with the same supplier and bill are grouped; medicine matching uses a case-insensitive exact match across brand, composition, strength, and dosage form. Invalid files are rejected without partially importing rows.
+- Backups contain shop application data, not Keycloak users or credentials. Restoring replaces the shop data in the target database; keep a safe copy before restoring.
+- Core billing runs locally. No AWS, Kafka, Kubernetes, or cloud dependency is used.
 
-The **Billing** section is available to owner and staff accounts. Select a medicine and batch; the earliest-expiring unexpired batch with stock is preselected. A sale can use multiple lines, including different batches of the same medicine, and each line keeps that batch's MRP per smallest unit. Expired and empty batches cannot be selected or sold.
-
-Medicine records have an **Allow sale in loose smallest units** setting, off by default. When it is off, the bill must contain whole packs for that batch. Save the bill as a draft first; this does not change stock. Confirm it with cash, UPI or card to deduct stock and record payment together. Confirmation rechecks current batch expiry and quantity, and a repeated confirmation cannot deduct stock or record payment twice. Bill numbers are unique per shop and use `BILL-000001`, `BILL-000002`, and so on.
-
-For this billing milestone, as decided by the owner, totals use exact batch-MRP multiplication and addition: no GST, discounts or bill-total rounding are applied. GST, discounts and any rounding needed for later tasks remain open decisions; use made-up data until tax rules are confirmed.
-
-### Print and save bills
-
-After confirming a bill, choose **Print / Save PDF** in its saved-bills row. The browser's local print dialog formats the bill with its number, time, medicines, batches, quantities, unit prices, payment method and amount paid. Print to an available local printer, or choose **Save as PDF** in the print dialog; this does not need internet access. Printing or cancelling the print dialog does not change the confirmed sale, and the same saved bill can be printed again without creating another bill.
-
-Prescription-required sales are deferred because the required prescription fields and rules are still unconfirmed. This milestone does not mark medicines as prescription-required or collect prescription details.
-
-### Create the first owner
-
-Run this once from a PowerShell window in the project folder, after `docker compose up -d` is healthy:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\scripts\New-FirstOwner.ps1
-```
-
-The script uses `APP_SHOP_ID` from your ignored `.env` file. If it is still the example placeholder, setup generates a stable local ID and saves it there; it does not print that ID. It asks you to confirm before briefly stopping and restarting Keycloak. It generates a temporary Keycloak setup administrator in memory, uses it only for this setup, and removes it afterward. The script never prints or saves the temporary or owner password. If no owner exists, it asks for:
-
-1. **Setup confirmation** — type `Y` to permit the brief Keycloak restart and owner setup; anything else cancels without creating an account.
-2. **Owner username** — the username you will enter on the shop sign-in page.
-3. **Owner password** — type your own password; PowerShell hides the input. It must be at least 8 characters.
-4. **Password confirmation** — type the same password again to catch typing mistakes.
-
-The owner account is enabled only after the script assigns the `OWNER` role and configured shop ID and verifies both. Running the command again will detect an existing `OWNER`, create no additional owner, and remove its temporary setup administrator. If setup is interrupted, the script attempts to restore Keycloak and clean up its temporary administrator; read any warning it prints before signing in. Start or restart the backend after setup so it loads the saved shop ID from `.env`.
-
-When it reports that the first owner was created and verified, return to `http://127.0.0.1:5173/`, choose **Sign in**, and enter the username and password you supplied. The app should show your username and `OWNER` role.
-
-### Owner staff management status
-
-Staff management is **deferred and not implemented**. During investigation on Keycloak 26.8.2, an earlier disposable test reported HTTP 403 creating a user with only `realm-management/manage-users`; a later isolated probe returned HTTP 401 instead. The cause was not resolved, so the 403 is not considered reproducible evidence. No additional Keycloak permission was granted. The unused `chemist-shop-staff-admin` service client has been removed from the realm import, and new setups will not create it.
-
-Do not add a service-account secret to `.env` or use Keycloak admin roles as a workaround. Any further permission investigation requires the owner's approval first.
-
-Start the backend from the project folder:
-
-```powershell
-.\mvnw.cmd spring-boot:run
-```
-
-Start the frontend in another PowerShell window:
-
-```powershell
-cd frontend
-npm run dev
-```
-
-Open `http://127.0.0.1:5173/`. The React app proxies API and OIDC routes to the local backend. The medicine catalog is available after signing in. The login flow, role checks, CSRF, local session cookie, and logout are implemented, but actual Keycloak sign-in has not been verified in this environment.
-
-## Automated checks
+## Tests and verification
 
 Run backend tests:
 
@@ -122,88 +79,38 @@ Run backend tests:
 .\mvnw.cmd test
 ```
 
-The standard backend test run does not connect to a database. To additionally test migrations and repositories against a disposable PostgreSQL instance, use `chemist_test` on a port other than `5433`, set `MEDICINE_DB_INTEGRATION=true`, `PURCHASE_DB_INTEGRATION=true` and `BILLING_DB_INTEGRATION=true`, and override both database connection variables for that test process. Purchase and billing integration tests verify draft behavior, unit conversion, duplicate protection, idempotent confirmation, stock correction audit history, transaction rollback and concurrent sales. Do not point tests at the shop's data database.
-
-Run frontend checks:
+Run frontend checks from the `frontend` directory:
 
 ```powershell
-cd frontend
-npm run build
 npm run lint
+npm run build
 ```
 
-The backend tests cover the public health endpoint, unauthenticated access, CSRF behavior, cookie attributes, shop/role claim validation, role changes reflected in a new token, fail-closed claim handling, medicine catalog behavior, purchase conversion and duplicate handling, bill totals, pack-only sales, batch splitting and pricing, expired-batch blocking, atomic stock/payment confirmation, idempotency, concurrent oversell prevention, and role authorization.
+Database integration tests are opt-in. They require a disposable PostgreSQL database named `chemist_test`, configured on a port other than the normal local shop-database port. The test groups are enabled with `MEDICINE_DB_INTEGRATION`, `PURCHASE_DB_INTEGRATION`, `BILLING_DB_INTEGRATION`, and `DATA_DB_INTEGRATION`; see the test configuration for the required database connection settings. Do not point integration tests at a shop containing real data.
 
-## Manual checks still required
+Automated tests cover application behavior, including access rules and transaction-sensitive operations. Live Keycloak login, service startup with internet disconnected, and the complete owner workflow still require manual verification on the shop computer; do not treat them as verified solely because automated tests pass.
 
-The following checks are not part of the automated local suites and must still be performed by hand:
+### Owner manual checks
 
-- Successful login, owner/staff role access, disabled-user handling, five-failure lockout, and persistence after restarting containers.
-- Measuring disable/role-change revocation time against a running Keycloak instance. The realm requests a five-second access-token lifetime; the five-second maximum is not yet verified.
-- Starting and logging in while disconnected from the internet after all images and dependencies are cached.
-- Successful login, owner/staff role access, disabled-user handling, five-failure lockout, and persistence after restarting containers.
+Use made-up shop data for these checks:
 
-Do not treat Task 2 as complete until these checks pass. Do not remove Docker volumes when stopping services; they contain the local database data.
+1. Start the services, sign in as the owner, and confirm the current user/role is shown. Sign out and confirm protected pages require sign-in again.
+2. Sign in as a staff account and confirm owner-only actions are denied. Confirm a disabled account cannot sign in.
+3. Submit an invalid CSRF-protected state-changing request and confirm it is rejected.
+4. Make five failed login attempts and confirm the account is locked for 15 minutes; confirm a successful login is possible after the lock expires.
+5. Create a medicine, purchase stock, make a sale, and record a return. Confirm the batch quantities and bill totals are correct, including after restarting the services.
+6. Disable a user or change their role in Keycloak while they have an application session. Confirm protected API access is revoked within five seconds.
+7. Create a backup, import a valid CSV, try an invalid CSV and confirm no partial import, then restore the backup and confirm the shop data matches the saved copy.
+8. After images and dependencies have been downloaded, disconnect internet access and repeat startup and login.
 
-### Task 4 manual checks
+Record which checks were completed and any failures; checks not performed are skipped, not passed.
 
-After signing in as the owner and adding a made-up medicine:
+## Current scope and open items
 
-1. Save a purchase draft for a made-up supplier with 5 packs of 10 units. Confirm that inventory still shows no new batch and the purchase is marked `DRAFT`.
-2. Try saving another purchase with the same supplier and bill number, changing only letter case or surrounding spaces. Confirm that it is rejected. A different supplier may use the same bill number.
-3. Confirm the original draft once. Inventory should show the batch with 50 units, its expiry date and the entered per-unit prices. Confirm it again and verify the quantity remains 50.
-4. Sign in as staff and verify inventory is visible but supplier purchases cannot be created or confirmed.
+- Prescriptions are out of scope for this version.
+- Staff account listing, creation, disabling, enabling, and password reset by the owner are not implemented.
+- Email-based owner password recovery is deferred. Recovery must use the documented local Keycloak procedure when that procedure is completed and verified for the pinned version.
+- Full offline startup/login, live session-revocation timing, and the manual checks above must be verified on the target computer.
+- Confirm applicable tax, rounding, and data-protection requirements before using real shop data.
 
-Automated purchase unit tests run in `.\mvnw.cmd test`. The database-backed purchase tests are skipped unless the disposable `chemist_test` configuration is explicitly supplied; do not report transaction rollback as verified until those integration tests have run successfully.
-
-### Task 5 manual checks
-
-Using made-up medicines, supplier bills and sales only:
-
-1. Add a medicine and leave **Allow sale in loose smallest units** unchecked. Receive a batch of 10-unit packs. Try selling 1 unit (it should be blocked), then sell 10 units (one full pack).
-2. Add or edit a second medicine with loose sales enabled. Prepare a bill for 3 units; confirm the displayed total equals 3 × the selected batch's per-unit MRP.
-3. If two unexpired batches are available, verify the earliest expiry is preselected, select both batches on separate lines, and confirm the bill shows each batch's own price.
-4. Save a draft and verify stock is unchanged. Confirm it with each of cash, UPI or card on separate made-up bills; confirm the number, payment method and reduced quantity are recorded.
-5. Try confirming an already-confirmed bill again and verify stock and payment remain unchanged. Try an expired batch and verify it cannot be selected or confirmed.
-6. Restart the backend without deleting database volumes and verify confirmed bills, payments and remaining stock persist.
-
-### Task 7 manual checks
-
-With a confirmed made-up bill, choose **Print / Save PDF**. Verify the print preview contains the saved bill number, item quantities and batch numbers, per-unit prices, total and payment method. Print a paper copy if a local printer is available, then reopen the same bill and choose **Save as PDF**; cancel the print dialog once and verify the bill remains confirmed. The automated integration test verifies reading the same bill repeatedly does not add a bill, payment, or stock change. Printer output and PDF appearance still require this manual browser check.
-
-### Task 8 returns and cancellations
-
-Sales now record full packs and loose units separately. On a confirmed bill, choose **Record return**, enter a reason and the number of complete packs to return, then submit. The app refunds the original paid price for those packs in cash and returns the stock to its original unexpired batch. Loose units cannot be returned, expired batches cannot be returned, and repeat submissions with the same request key do not create another refund or stock change. Older bills created before pack/loose tracking are deliberately not eligible for pack returns because their original sale type cannot be known.
-
-Only the owner sees **Cancel bill**. Cancellation requires a reason, preserves the bill marked `CANCELLED`, returns all stock to its original batch and records a cash refund for the amount actually paid. A bill with any return cannot be cancelled, and cancelled bills cannot be confirmed or cancelled again.
-
-To manually verify with made-up data, sell one complete pack and some loose units of a medicine with loose sales enabled. Return one pack and confirm the loose units cannot be selected, the refund is in cash for the pack's original price, and only the original batch's quantity increases. Try returning from an expired batch. Then make a separate sale, cancel it as the owner, and verify its original bill is still listed as cancelled; confirm a staff account cannot cancel a bill. Try cancelling a bill after recording a return. Automated integration tests resend a return with the same idempotency key and verify it is not duplicated; they also cover pack eligibility, expiry, over-returns, transactional rollback, cash refunds, stock restoration and cancellation constraints. These UI and role-specific checks still need to be done manually.
-
-### Task 9 stock corrections and alerts
-
-To verify with made-up data, receive a batch, set a medicine's minimum stock level, and use **Inventory** to save a corrected quantity with a reason. Confirm the new quantity is shown, then open **Adjustment history** and check the previous/new quantities, owner username, reason and timestamp. Try submitting a negative quantity and verify it is rejected without changing stock. Sign in as staff and verify alerts and inventory remain visible but the correction and minimum-level controls are unavailable. For alert checks, set a minimum above available stock, then create batches that are expired, expiring within 90 days, and more than 90 days from expiry; confirm expired stock is excluded from the available-stock total and the expiry alerts classify each batch correctly. Automated tests cover correction validation and authorization, shop scoping, minimum-level persistence, low-stock calculation, expired-stock exclusion, and the default near-expiry boundary. The database-backed audit and migration check runs only when the purchase integration test is enabled against the disposable `chemist_test` database.
-
-### Task 10 backups and spreadsheet import
-
-The owner-only **Supplier purchases** section includes **Backups and spreadsheet import** tools. They work locally and do not include Keycloak accounts. Choose **Download backup** to save an unencrypted JSON file containing this shop's medicines, purchases, stock, bills, payments, returns, refunds, bill numbering and stock-correction history. Protect the file with the shop computer's Windows account and store a copy somewhere safe. The app does not upload it anywhere.
-
-**Restore backup** replaces all current Chemist Shop records for the signed-in shop. It asks for confirmation, checks that the file belongs to this shop and is structurally valid, and restores everything in one transaction. If a restore fails, the current data is kept. A backup is not encrypted, so do not share or leave it where other people can access it.
-
-For **Import CSV**, first download the template. Use UTF-8 CSV with one row per batch and these fields: brand name, composition, strength, dosage form, supplier name and bill number/date, batch number and expiry date, pack size, packs, purchase price per smallest unit and MRP per smallest unit. Use `YYYY-MM-DD` dates. Rows with the same supplier and bill number are grouped into one confirmed purchase. Existing medicines are reused when brand, composition, strength and dosage form match case-insensitively; multiple exact matches are rejected. New medicines default to no loose-unit sales and a minimum stock level of zero. The file is validated completely before any rows are saved, and all medicines, purchases and received stock commit together or not at all. The current file-size limit is 20 MB.
-
-To manually verify Task 10 using made-up data:
-
-1. As the owner, add a made-up medicine and receive a batch. Download a backup and confirm a JSON file is saved. Sign in as staff and verify **Supplier purchases** and its data tools are unavailable.
-2. Change a medicine name or batch quantity, then restore the downloaded file. Confirm the original medicine and quantity return. Try restoring a backup whose `shopId` was changed in a text editor; it should be rejected and the current data should remain unchanged.
-3. Download the CSV template and fill in two batches for one made-up supplier bill. Import it and confirm both batches and a single confirmed purchase appear.
-4. Make a copy of the CSV with an invalid date or missing required value. Import it and confirm the row number and problem are reported and that no medicines, purchases or stock from that file were added.
-5. Try importing a file containing an already-recorded supplier bill and verify it is rejected without changing data. Restart the backend and confirm imported data and restored records persist.
-
-Automated tests cover CSV quoting/header/row parsing, row validation, exact and ambiguous medicine matching, supplier-bill grouping, backup shop/shape/reference validation, and an integration test for database persistence and transaction rollback. Database-backed checks require the explicitly disposable `chemist_test` database; do not run them against the shop's data database. Manual UI, owner/staff access and restart checks remain owner-performed checks.
-
-## Local Path setup
-- Docker
-  - setx PATH "$env:PATH;C:\Users\Ahad Zafar\AppData\Local\Programs\DockerDesktop\resources\bin"
-- Node js
-  - setx PATH "$env:PATH;C:\Program Files\nodejs"
-  
+The project task checklist is in [`TASKS.md`](./TASKS.md), and product/security requirements are in [`REQUIREMENTS.md`](./REQUIREMENTS.md).
