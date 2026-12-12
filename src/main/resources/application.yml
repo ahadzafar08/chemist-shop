@@ -4,11 +4,11 @@ spring:
   config:
     import: optional:file:.env[.properties]
   r2dbc:
-    url: "r2dbc:postgresql://127.0.0.1:5433/${CHEMIST_DB_NAME:chemist_shop}"
+    url: "r2dbc:postgresql://${CHEMIST_DB_HOST:127.0.0.1}:${CHEMIST_DB_PORT:5433}/${CHEMIST_DB_NAME:chemist_shop}"
     username: "${CHEMIST_DB_USER:chemist_dev}"
     password: "${CHEMIST_DB_PASSWORD:}"
   flyway:
-    url: "jdbc:postgresql://127.0.0.1:5433/${CHEMIST_DB_NAME:chemist_shop}"
+    url: "jdbc:postgresql://${CHEMIST_DB_HOST:127.0.0.1}:${CHEMIST_DB_PORT:5433}/${CHEMIST_DB_NAME:chemist_shop}"
     user: "${CHEMIST_DB_USER:chemist_dev}"
     password: "${CHEMIST_DB_PASSWORD:}"
   webflux:
@@ -16,7 +16,7 @@ spring:
       timeout: 30m
 
 server:
-  address: 127.0.0.1
+  address: "${SERVER_ADDRESS:127.0.0.1}"
   port: 8080
 
 chemist-shop:
@@ -24,6 +24,7 @@ chemist-shop:
     near-expiry-days: "${NEAR_EXPIRY_DAYS:90}"
   security:
     issuer-uri: "${KEYCLOAK_ISSUER_URI:http://127.0.0.1:8081/realms/chemist-shop}"
+    backchannel-issuer-uri: "${KEYCLOAK_BACKCHANNEL_ISSUER_URI:${KEYCLOAK_ISSUER_URI:http://127.0.0.1:8081/realms/chemist-shop}}"
     shop-id: "${APP_SHOP_ID:}"
     cookie-secure: "${SESSION_COOKIE_SECURE:false}"
     session-idle-timeout: 30m

@@ -52,6 +52,46 @@ services:
       keycloak-db:
         condition: service_healthy
 
+  backend:
+    build: .
+    image: chemist-shop-api:local
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      CHEMIST_DB_HOST: postgres
+      CHEMIST_DB_PORT: "5432"
+      CHEMIST_DB_NAME: ${CHEMIST_DB_NAME:-chemist_shop}
+      CHEMIST_DB_USER: ${CHEMIST_DB_USER:-chemist_dev}
+      CHEMIST_DB_PASSWORD: ${CHEMIST_DB_PASSWORD:?Set CHEMIST_DB_PASSWORD in .env}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://127.0.0.1:8081/realms/chemist-shop}
+      KEYCLOAK_BACKCHANNEL_ISSUER_URI: http://keycloak:8080/realms/chemist-shop
+      APP_PUBLIC_BASE_URL: ${APP_PUBLIC_BASE_URL:-http://127.0.0.1:5173}
+      APP_SHOP_ID: ${APP_SHOP_ID:?Set APP_SHOP_ID in .env}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      NEAR_EXPIRY_DAYS: ${NEAR_EXPIRY_DAYS:-90}
+    depends_on:
+        postgres:
+            condition: service_healthy
+        keycloak:
+            condition: service_started
+  web:
+    build: ./frontend
+    image: chemist-shop-web:local
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      - backend
+  jenkins:
+    build:
+      context: .
+      dockerfile: Dockerfile.jenkins
+    ports:
+      - "127.0.0.1:8090:8080"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./:/workspace/chemist-shop:ro
+    restart: unless-stopped
 volumes:
   postgres-data:
   keycloak-data:
+  jenkins-home:

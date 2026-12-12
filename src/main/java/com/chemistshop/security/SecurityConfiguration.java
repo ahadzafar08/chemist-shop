@@ -39,7 +39,9 @@ public class SecurityConfiguration {
     @Bean
     ReactiveClientRegistrationRepository clientRegistrationRepository(
             @Value("${chemist-shop.security.issuer-uri}") String issuerUri,
-            @Value("${APP_PUBLIC_BASE_URL:http://127.0.0.1:5173}") String publicBaseUrl) {
+            @Value("${APP_PUBLIC_BASE_URL:http://127.0.0.1:5173}") String publicBaseUrl,
+    @Value("${chemist-shop.security.backchannel-issuer-uri}") String backchannelIssuerUri)
+    {
         ClientRegistration keycloak = ClientRegistration.withRegistrationId("keycloak")
                 .clientId("chemist-shop-ui")
                 .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
@@ -47,10 +49,13 @@ public class SecurityConfiguration {
                 .redirectUri(publicBaseUrl + "/login/oauth2/code/{registrationId}")
                 .scope(OidcScopes.OPENID, OidcScopes.PROFILE)
                 .authorizationUri(issuerUri + "/protocol/openid-connect/auth")
-                .tokenUri(issuerUri + "/protocol/openid-connect/token")
-                .userInfoUri(issuerUri + "/protocol/openid-connect/userinfo")
+                //.tokenUri(issuerUri + "/protocol/openid-connect/token")
+                //.userInfoUri(issuerUri + "/protocol/openid-connect/userinfo")
+                .tokenUri(backchannelIssuerUri + "/protocol/openid-connect/token")
+                .userInfoUri(backchannelIssuerUri+ "/protocol/openid-connect/userinfo")
                 .userNameAttributeName("sub")
-                .jwkSetUri(issuerUri + "/protocol/openid-connect/certs")
+                //.jwkSetUri(issuerUri + "/protocol/openid-connect/certs")
+                .jwkSetUri(backchannelIssuerUri + "/protocol/openid-connect/certs")
                 .issuerUri(issuerUri)
                 .providerConfigurationMetadata(java.util.Map.of(
                         "end_session_endpoint", issuerUri + "/protocol/openid-connect/logout"))
@@ -60,9 +65,12 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    ReactiveJwtDecoder reactiveJwtDecoder(@Value("${chemist-shop.security.issuer-uri}") String issuerUri) {
+    ReactiveJwtDecoder reactiveJwtDecoder(
+            @Value("${chemist-shop.security.issuer-uri}") String issuerUri,
+            @Value("${chemist-shop.security.backchannel-issuer-uri}") String backchannelIssuerUri) {
         NimbusReactiveJwtDecoder decoder = NimbusReactiveJwtDecoder
-                .withJwkSetUri(issuerUri + "/protocol/openid-connect/certs")
+                        //.withJwkSetUri(issuerUri + "/protocol/openid-connect/certs")
+                .withJwkSetUri(backchannelIssuerUri + "/protocol/openid-connect/certs")
                 .build();
         decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuerUri));
         return decoder;
