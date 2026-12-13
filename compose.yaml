@@ -84,6 +84,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.jenkins
+    user: root
     ports:
       - "127.0.0.1:8090:8080"
     volumes:
