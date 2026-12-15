@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import PrintableBill from './PrintableBill'
+import { apiError } from './apiError'
 
 const emptyLine = { medicineId: '', stockBatchId: '', packQuantity: '0', looseQuantity: '0' }
 
@@ -38,6 +39,7 @@ function BillingManager({ csrfToken, role, onStockChanged }) {
   const [saving, setSaving] = useState(false)
   const [savingReturn, setSavingReturn] = useState(false)
   const [savingCancellation, setSavingCancellation] = useState(false)
+  const [returnError, setReturnError] = useState('')
 
   const medicineById = useMemo(
     () => new Map(medicines.map((medicine) => [medicine.id, medicine])),
@@ -50,7 +52,7 @@ function BillingManager({ csrfToken, role, onStockChanged }) {
 
   const refreshBills = useCallback(async () => {
     const response = await fetch('/api/staff/bills', { credentials: 'same-origin' })
-    if (!response.ok) throw new Error(`Bill list returned HTTP ${response.status}`)
+    if (!response.ok) throw await apiError(response, 'Bill list could not be loaded.')
     setBills(await response.json())
   }, [])
 
@@ -59,8 +61,8 @@ function BillingManager({ csrfToken, role, onStockChanged }) {
       fetch('/api/staff/batches', { credentials: 'same-origin' }),
       fetch('/api/staff/medicines?query=', { credentials: 'same-origin' }),
     ])
-    if (!batchResponse.ok) throw new Error(`Batch list returned HTTP ${batchResponse.status}`)
-    if (!medicineResponse.ok) throw new Error(`Medicine list returned HTTP ${medicineResponse.status}`)
+    if (!batchResponse.ok) throw await apiError(batchResponse, 'Batch list could not be loaded.')
+    if (!medicineResponse.ok) throw await apiError(medicineResponse, 'Medicine list could not be loaded.')
     const [batchList, medicineList] = await Promise.all([batchResponse.json(), medicineResponse.json()])
     setBatches(batchList)
     setMedicines(medicineList)
@@ -74,9 +76,9 @@ function BillingManager({ csrfToken, role, onStockChanged }) {
       fetch('/api/staff/bills', { credentials: 'same-origin' }),
     ])
       .then(async ([batchResponse, medicineResponse, billResponse]) => {
-        if (!batchResponse.ok) throw new Error(`Batch list returned HTTP ${batchResponse.status}`)
-        if (!medicineResponse.ok) throw new Error(`Medicine list returned HTTP ${medicineResponse.status}`)
-        if (!billResponse.ok) throw new Error(`Bill list returned HTTP ${billResponse.status}`)
+        if (!batchResponse.ok) throw await apiError(batchResponse, 'Batch list could not be loaded.')
+        if (!medicineResponse.ok) throw await apiError(medicineResponse, 'Medicine list could not be loaded.')
+        if (!billResponse.ok) throw await apiError(billResponse, 'Bill list could not be loaded.')
         return Promise.all([
           batchResponse.json(),
           medicineResponse.json(),
@@ -177,8 +179,7 @@ function BillingManager({ csrfToken, role, onStockChanged }) {
         }),
       })
       if (!response.ok) {
-        const detail = await response.text()
-        throw new Error(detail || `Bill draft could not be saved (HTTP ${response.status})`)
+        throw await apiError(response, 'Bill draft could not be saved.')
       }
       const result = await response.json()
       setItems([emptyLine])
@@ -206,8 +207,7 @@ function BillingManager({ csrfToken, role, onStockChanged }) {
         body: JSON.stringify({ paymentMethod: paymentMethods[id] ?? 'CASH' }),
       })
       if (!response.ok) {
-        const detail = await response.text()
-        throw new Error(detail || `Bill confirmation failed (HTTP ${response.status})`)
+        throw await apiError(response, 'Bill confirmation failed.')
       }
       const result = await response.json()
       setStatus(`${result.bill.billNumber} confirmed and paid by ${result.payment.paymentMethod}.`)
@@ -223,6 +223,7 @@ function BillingManager({ csrfToken, role, onStockChanged }) {
   }
 
   async function submitReturn(event, billView) {
+    setReturnError('')
     event.preventDefault()
     if (!returnForm || returnForm.billId !== billView.bill.id) return
     setSavingReturn(true)
@@ -243,8 +244,7 @@ function BillingManager({ csrfToken, role, onStockChanged }) {
         }),
       })
       if (!response.ok) {
-        const detail = await response.text()
-        throw new Error(detail || `Return could not be recorded (HTTP ${response.status})`)
+        throw await apiError(response, 'Return could not be recorded.')
       }
       const result = await response.json()
       setReturnForm(null)
@@ -256,7 +256,11 @@ function BillingManager({ csrfToken, role, onStockChanged }) {
         setError(`Return was recorded, but bills or stock could not be refreshed: ${requestError.message}`)
       }
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Return could not be recorded.')
+      setReturnError(
+          requestError instanceof Error
+              ? requestError.message
+              : 'Return could not be recorded.'
+      )
     } finally {
       setSavingReturn(false)
     }
@@ -275,8 +279,7 @@ function BillingManager({ csrfToken, role, onStockChanged }) {
         body: JSON.stringify({ reason: cancelReason }),
       })
       if (!response.ok) {
-        const detail = await response.text()
-        throw new Error(detail || `Bill cancellation failed (HTTP ${response.status})`)
+        throw await apiError(response, 'Bill cancellation failed.')
       }
       const result = await response.json()
       setCancelBillId('')
@@ -510,13 +513,25 @@ function BillingManager({ csrfToken, role, onStockChanged }) {
               {returnForm?.billId === bill.id && (
                 <form className="medicine-form" onSubmit={(event) => submitReturn(event, { bill, items: billItems })}>
                   <h4>Return complete packs</h4>
+
+                  {returnError && (
+                      <div className="return-error" role="alert">
+                        ⚠ {returnError}
+                      </div>
+                  )}
+
                   <label>
                     Reason
                     <input
-                      value={returnForm.reason}
-                      onChange={(event) => setReturnForm((current) => ({ ...current, reason: event.target.value }))}
-                      maxLength="500"
-                      required
+                        value={returnForm.reason}
+                        onChange={(event) =>
+                            setReturnForm((current) => ({
+                              ...current,
+                              reason: event.target.value,
+                            }))
+                        }
+                        maxLength="500"
+                        required
                     />
                   </label>
                   {billItems.map((item) => {

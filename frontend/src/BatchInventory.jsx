@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { apiError } from './apiError'
 
 function BatchInventory({ refreshKey }) {
   const [batches, setBatches] = useState([])
@@ -26,11 +27,11 @@ function BatchInventory({ refreshKey }) {
       fetch('/api/csrf', { credentials: 'same-origin' }),
     ])
       .then(async ([batchResponse, medicineResponse, alertResponse, userResponse, csrfResponse]) => {
-        if (!batchResponse.ok) throw new Error(`Batch list returned HTTP ${batchResponse.status}`)
-        if (!medicineResponse.ok) throw new Error(`Medicine list returned HTTP ${medicineResponse.status}`)
-        if (!alertResponse.ok) throw new Error(`Inventory alerts returned HTTP ${alertResponse.status}`)
-        if (!userResponse.ok) throw new Error(`Account check returned HTTP ${userResponse.status}`)
-        if (!csrfResponse.ok) throw new Error(`CSRF request returned HTTP ${csrfResponse.status}`)
+        if (!batchResponse.ok) throw await apiError(batchResponse, 'Batch list could not be loaded.')
+        if (!medicineResponse.ok) throw await apiError(medicineResponse, 'Medicine list could not be loaded.')
+        if (!alertResponse.ok) throw await apiError(alertResponse, 'Inventory alerts could not be loaded.')
+        if (!userResponse.ok) throw await apiError(userResponse, 'Account could not be checked.')
+        if (!csrfResponse.ok) throw await apiError(csrfResponse, 'Security token could not be loaded.')
         return Promise.all([
           batchResponse.json(),
           medicineResponse.json(),
@@ -75,7 +76,7 @@ function BatchInventory({ refreshKey }) {
           reason: reasonDrafts[batch.id] ?? '',
         }),
       })
-      if (!response.ok) throw new Error((await response.text()) || `Stock correction returned HTTP ${response.status}`)
+      if (!response.ok) throw await apiError(response, 'Stock correction failed.')
       setStatus(`Stock corrected for batch ${batch.batchNumber}.`)
       setReasonDrafts((current) => ({ ...current, [batch.id]: '' }))
       setReloadCounter((current) => current + 1)
@@ -100,7 +101,7 @@ function BatchInventory({ refreshKey }) {
           minimumStockQuantity: Number(minimumDrafts[medicine.id] ?? medicine.minimumStockQuantity),
         }),
       })
-      if (!response.ok) throw new Error((await response.text()) || `Minimum stock update returned HTTP ${response.status}`)
+      if (!response.ok) throw await apiError(response, 'Minimum stock update failed.')
       setStatus(`Minimum stock level saved for ${medicine.brandName}.`)
       setReloadCounter((current) => current + 1)
     } catch (requestError) {
@@ -119,7 +120,7 @@ function BatchInventory({ refreshKey }) {
     setError('')
     try {
       const response = await fetch(`/api/owner/batches/${batchId}/adjustments`, { credentials: 'same-origin' })
-      if (!response.ok) throw new Error(`Adjustment history returned HTTP ${response.status}`)
+      if (!response.ok) throw await apiError(response, 'Adjustment history could not be loaded.')
       setHistory(await response.json())
       setHistoryBatchId(batchId)
     } catch (requestError) {

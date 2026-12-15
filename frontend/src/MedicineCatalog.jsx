@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { apiError } from './apiError'
 
 const emptyMedicine = {
   brandName: '',
@@ -20,8 +21,8 @@ function MedicineCatalog({ csrfToken }) {
   useEffect(() => {
     let active = true
     fetch('/api/staff/medicines?query=')
-      .then((response) => {
-        if (!response.ok) throw new Error(`Medicine search returned HTTP ${response.status}`)
+      .then(async (response) => {
+        if (!response.ok) throw await apiError(response, 'Medicine search failed.')
         return response.json()
       })
       .then((values) => {
@@ -41,7 +42,7 @@ function MedicineCatalog({ csrfToken }) {
     setError('')
     try {
       const response = await fetch(`/api/staff/medicines?query=${encodeURIComponent(searchQuery)}`)
-      if (!response.ok) throw new Error(`Medicine search returned HTTP ${response.status}`)
+      if (!response.ok) throw await apiError(response, 'Medicine search failed.')
       setMedicines(await response.json())
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Medicine search failed.')
@@ -92,8 +93,7 @@ function MedicineCatalog({ csrfToken }) {
         },
       )
       if (!response.ok) {
-        const detail = await response.text()
-        throw new Error(detail || `Saving medicine returned HTTP ${response.status}`)
+        throw await apiError(response, 'Medicine could not be saved.')
       }
 
       setMedicine(emptyMedicine)

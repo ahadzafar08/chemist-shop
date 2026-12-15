@@ -3,12 +3,13 @@ import MedicineCatalog from './MedicineCatalog'
 import PurchaseManager from './PurchaseManager'
 import BatchInventory from './BatchInventory'
 import BillingManager from './BillingManager'
+import { apiError } from './apiError'
 import './App.css'
 
 async function requestHealth() {
   try {
     const response = await fetch('/api/health')
-    if (!response.ok) throw new Error(`Backend returned HTTP ${response.status}`)
+    if (!response.ok) throw await apiError(response, 'Backend health check failed.')
 
     const result = await response.json()
     if (result.status !== 'UP') throw new Error('Backend returned an unexpected health status')
@@ -47,7 +48,7 @@ function App() {
           return
         }
         if (!response.ok) {
-          throw new Error(`Account check returned HTTP ${response.status}`)
+          throw await apiError(response, 'Account check failed.')
         }
 
         setAccount({ status: 'signed-in', user: await response.json() })
@@ -64,7 +65,7 @@ function App() {
     async function loadCsrfToken() {
       try {
         const response = await fetch('/api/csrf', { credentials: 'same-origin' })
-        if (!response.ok) throw new Error(`CSRF request returned HTTP ${response.status}`)
+        if (!response.ok) throw await apiError(response, 'Security token could not be loaded.')
         const result = await response.json()
         if (active) setCsrfToken(result.token)
       } catch (error) {

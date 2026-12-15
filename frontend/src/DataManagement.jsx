@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import './DataManagement.css'
+import { apiError } from './apiError'
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
 
@@ -16,7 +17,7 @@ function DataManagement({ csrfToken, onDataChanged }) {
     setMessage('')
     try {
       const response = await fetch(url, { credentials: 'same-origin' })
-      if (!response.ok) throw new Error(`Download failed (HTTP ${response.status}).`)
+      if (!response.ok) throw await apiError(response, 'Download failed.')
       const blob = await response.blob()
       const contentDisposition = response.headers.get('Content-Disposition') || ''
       const filename = contentDisposition.match(/filename="?([^";]+)"?/i)?.[1] || fallbackName
@@ -57,7 +58,7 @@ function DataManagement({ csrfToken, onDataChanged }) {
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
         body: await file.text(),
       })
-      if (!response.ok) throw new Error(await response.text() || `Restore failed (HTTP ${response.status}).`)
+      if (!response.ok) throw await apiError(response, 'Backup could not be restored.')
       setMessage('Backup restored. The previous shop data was replaced.')
       onDataChanged()
     } catch (requestError) {
@@ -89,7 +90,9 @@ function DataManagement({ csrfToken, onDataChanged }) {
       const result = await response.json()
       if (!response.ok) {
         const rowErrors = result.problems?.map((problem) => `Row ${problem.row}: ${problem.message}`).join('\n')
-        throw new Error(rowErrors || result.detail || `Import failed (HTTP ${response.status}).`)
+        throw rowErrors
+          ? new Error(rowErrors)
+          : await apiError(response, 'CSV import failed.', result)
       }
       setMessage(`Imported ${result.importedMedicines} medicine(s) and ${result.importedBatches} stock batch(es).`)
       onDataChanged()

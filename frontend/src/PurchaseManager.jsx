@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import DataManagement from './DataManagement'
+import { apiError } from './apiError'
 
 const blankItem = () => ({
   medicineId: '',
@@ -24,7 +25,7 @@ function PurchaseManager({ csrfToken, onStockChanged }) {
 
   const refreshPurchases = useCallback(async () => {
     const response = await fetch('/api/owner/purchases', { credentials: 'same-origin' })
-    if (!response.ok) throw new Error(`Purchase list returned HTTP ${response.status}`)
+    if (!response.ok) throw await apiError(response, 'Purchase list could not be loaded.')
     setPurchases(await response.json())
   }, [])
 
@@ -35,8 +36,8 @@ function PurchaseManager({ csrfToken, onStockChanged }) {
       fetch('/api/owner/purchases', { credentials: 'same-origin' }),
     ])
       .then(async ([medicineResponse, purchaseResponse]) => {
-        if (!medicineResponse.ok) throw new Error(`Medicine list returned HTTP ${medicineResponse.status}`)
-        if (!purchaseResponse.ok) throw new Error(`Purchase list returned HTTP ${purchaseResponse.status}`)
+        if (!medicineResponse.ok) throw await apiError(medicineResponse, 'Medicine list could not be loaded.')
+        if (!purchaseResponse.ok) throw await apiError(purchaseResponse, 'Purchase list could not be loaded.')
         return Promise.all([medicineResponse.json(), purchaseResponse.json()])
       })
       .then(([medicineList, purchaseList]) => {
@@ -81,8 +82,7 @@ function PurchaseManager({ csrfToken, onStockChanged }) {
         }),
       })
       if (!response.ok) {
-        const detail = await response.text()
-        throw new Error(detail || `Purchase could not be saved (HTTP ${response.status})`)
+        throw await apiError(response, 'Purchase could not be saved.')
       }
 
       setSupplierName('')
@@ -112,8 +112,7 @@ function PurchaseManager({ csrfToken, onStockChanged }) {
         headers: { 'X-CSRF-TOKEN': csrfToken },
       })
       if (!response.ok) {
-        const detail = await response.text()
-        throw new Error(detail || `Purchase confirmation failed (HTTP ${response.status})`)
+        throw await apiError(response, 'Purchase confirmation failed.')
       }
       setStatus('Purchase confirmed. Its units are now included in stock.')
       onStockChanged()

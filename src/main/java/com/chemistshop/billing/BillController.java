@@ -17,11 +17,14 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestController
 @RequestMapping("/api/staff/bills")
 public class BillController {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(BillController.class);
     private final BillingService service;
 
     public BillController(BillingService service) {
@@ -53,7 +56,10 @@ public class BillController {
             @Valid @RequestBody ConfirmBillInput input,
             ServerWebExchange exchange) {
         AuthenticatedShopUser user = verifiedUser(exchange);
-        return service.confirm(user.shopId(), id, user.username(), input.paymentMethod());
+        return service.confirm(user.shopId(), id, user.username(), input.paymentMethod())
+                .doOnNext(view -> LOGGER.info("Bill confirmed: number={}, amount={}",
+                        view.bill().billNumber(),
+                        view.bill().total().toPlainString()));
     }
 
     private static AuthenticatedShopUser verifiedUser(ServerWebExchange exchange) {
