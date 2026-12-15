@@ -11,4 +11,5 @@
 - [x] 8. Returns and cancellations
 - [x] 9. Stock corrections and alerts
 - [x] 10. Backups and spreadsheet import
+- [ ] 11. Scheduled external backups, owner reports, and daily net-sales email (implementation added; deployment and live acceptance checks pending)
  

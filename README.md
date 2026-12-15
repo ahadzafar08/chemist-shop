@@ -38,6 +38,7 @@ Services bind to the local computer only. The shop database and Keycloak databas
 Requirements: Docker Desktop with Docker Compose, Java 25, and Node.js/npm for frontend development and checks.
 
 1. Copy `.env.example` to `.env` and set unique local values for the database and application settings. Do not commit `.env`; it is ignored by Git.
+   Set `CHEMIST_BACKUP_HOST_PATH` to an existing folder on a second physical drive or USB drive. Set the SMTP variables and `APP_OWNER_EMAIL` if you want the daily net-sales-only email. Never put mail credentials in project files. A provider may offer a free tier, but its limits and continued free availability depend on that provider.
 2. Start the local services from the project directory:
 
    ```powershell
@@ -69,6 +70,9 @@ Connect a local database client such as DBeaver to the **shop** database using t
 - Stock is tracked by batch, including expiry. Corrections require a reason and quantities cannot go below zero.
 - CSV purchase import expects one row per batch. Rows with the same supplier and bill are grouped; medicine matching uses a case-insensitive exact match across brand, composition, strength, and dosage form. Invalid files are rejected without partially importing rows.
 - Backups contain shop application data, not Keycloak users or credentials. Restoring replaces the shop data in the target database; keep a safe copy before restoring.
+- The app writes daily JSON backups at 11:05 pm and weekly JSON backups on Sunday at 11:10 pm, retaining 14 daily and 8 weekly files on the configured external drive. If that drive is unavailable, the scheduled backup fails visibly in the owner backup panel and application logs; it does not fall back to the computer's main disk.
+- Run `.\scripts\Update-ChemistShop.ps1` for updates. It creates a PostgreSQL custom-format pre-update dump on the configured external drive before rebuilding or starting updated containers. The pre-update dump can be restored with `pg_restore`; preserve it if an update fails.
+- When SMTP is configured, a daily email after closing contains only the report date and net sales total (payments less refunds). Mail failure is logged and does not affect billing; the report stays available in the app.
 - Core billing runs locally. No AWS, Kafka, Kubernetes, or cloud dependency is used.
 
 ## Tests and verification
@@ -86,6 +90,10 @@ npm run lint
 npm run build
 ```
 
+### Reports
+
+The owner Reports tab provides daily sales summary, sales by item, low stock, returns, and month-end totals. Each report can be exported as CSV; use **Print / Save PDF** for a PDF copy through the computer's print dialog. Daily/monthly sales totals show gross payments, refunds, and net sales. Configure `CHEMIST_SHOP_TIME_ZONE` in `.env` for the shop's local date and scheduled job times.
+
 Database integration tests are opt-in. They require a disposable PostgreSQL database named `chemist_test`, configured on a port other than the normal local shop-database port. The test groups are enabled with `MEDICINE_DB_INTEGRATION`, `PURCHASE_DB_INTEGRATION`, `BILLING_DB_INTEGRATION`, and `DATA_DB_INTEGRATION`; see the test configuration for the required database connection settings. Do not point integration tests at a shop containing real data.
 
 Automated tests cover application behavior, including access rules and transaction-sensitive operations. Live Keycloak login, service startup with internet disconnected, and the complete owner workflow still require manual verification on the shop computer; do not treat them as verified solely because automated tests pass.
@@ -102,6 +110,10 @@ Use made-up shop data for these checks:
 6. Disable a user or change their role in Keycloak while they have an application session. Confirm protected API access is revoked within five seconds.
 7. Create a backup, import a valid CSV, try an invalid CSV and confirm no partial import, then restore the backup and confirm the shop data matches the saved copy.
 8. After images and dependencies have been downloaded, disconnect internet access and repeat startup and login.
+9. Configure a second drive or USB folder, verify a daily and Sunday weekly archive is created there, and confirm only the newest 14 daily and 8 weekly archives remain after enough runs.
+10. Run `.\scripts\Update-ChemistShop.ps1` against made-up data and verify the pre-update `.dump` is created before containers are rebuilt.
+11. Compare each owner report against made-up sales, returns, and stock; export CSV and use the print dialog to save a PDF.
+12. Configure an SMTP provider, verify the daily email contains only the date and net sales total, then make the SMTP service unavailable and confirm billing still works.
 
 Record which checks were completed and any failures; checks not performed are skipped, not passed.
 

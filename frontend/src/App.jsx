@@ -3,6 +3,8 @@ import MedicineCatalog from './MedicineCatalog'
 import PurchaseManager from './PurchaseManager'
 import BatchInventory from './BatchInventory'
 import BillingManager from './BillingManager'
+import DataManagement from './DataManagement'
+import Reports from './Reports'
 import { apiError } from './apiError'
 import './App.css'
 
@@ -137,7 +139,11 @@ function App() {
     { id: 'billing', label: 'Billing' },
     { id: 'medicines', label: 'Medicines' },
     { id: 'inventory', label: 'Inventory' },
-    ...(isOwner ? [{ id: 'purchases', label: 'Purchases' }] : []),
+    ...(isOwner ? [
+      { id: 'purchases', label: 'Purchases' },
+      { id: 'reports', label: 'Reports' },
+      { id: 'data', label: 'Data & backups' },
+    ] : []),
   ]
   const currentTab = tabs.some((tab) => tab.id === activeTab) ? activeTab : 'billing'
 
@@ -237,6 +243,13 @@ function App() {
                     <PurchaseManager
                         csrfToken={csrfToken}
                         onStockChanged={() => setBatchRefresh((current) => current + 1)}
+                    />
+                )}
+                {currentTab === 'reports' && isOwner && <Reports />}
+                {currentTab === 'data' && isOwner && (
+                    <DataManagement
+                        csrfToken={csrfToken}
+                        onDataChanged={() => setBatchRefresh((current) => current + 1)}
                     />
                 )}
               </div>

@@ -50,6 +50,9 @@ Status: draft. Items under "Open questions" must not be guessed by AI tools.
 - Returns and cancellations
 - Low-stock and near-expiry alerts
 - Owner-only local backup and restore, plus spreadsheet import (the backup excludes Keycloak accounts and works without internet)
+- Owner reports: daily sales summary, sales by item, low stock, returns, and month-end totals; CSV and PDF export
+- Automated backups to a second drive or USB: daily after closing, weekly, and before updates
+- Optional daily owner email containing only the net sales total; email may use internet but billing must not depend on it
 
 ## User stories and acceptance criteria
 
@@ -162,7 +165,9 @@ Status: draft. Items under "Open questions" must not be guessed by AI tools.
 - Do not add AWS, Kubernetes, or Kafka yet; do not start Task 3.
 - Cancelled bill: nothing happens to the prescription; it stays used (interpretation, to confirm)
 - Other non-returnable medicines: none beyond the rules in story 10
-- Backups are manual, unencrypted, owner-only downloads and restores on the shop computer; restore replaces the current Chemist Shop records for that shop, and Keycloak accounts are excluded. CSV import uses one row per batch, validates the whole file with row-level problems, and writes all or none.
+- Manual owner-only backup downloads and restores remain available on the shop computer; backup files are unencrypted, restore replaces the current Chemist Shop records for that shop, and Keycloak accounts are excluded. CSV import uses one row per batch, validates the whole file with row-level problems, and writes all or none.
+- Automated backup schedule: daily at 11:05 pm and weekly on Sunday at 11:10 pm in the configured shop time zone. Keep 14 daily and 8 weekly copies on a second physical drive or USB, never only on the system drive. Create a PostgreSQL backup before each update.
+- Daily sales email is sent after closing to the configured owner address and contains the date and net sales total (payments less refunds), with no customer or item details. SMTP failures must never interrupt billing.
 - Rounding examples: 243 becomes 240; 247 becomes 245 (round down to a multiple of 5)
 - Task 5 billing: use the selected batch's MRP per smallest unit; no GST or discounts; keep totals exact with no bill rounding; assign sequential per-shop numbers such as `BILL-000001`; loose sales default off until enabled on the medicine
 - Task 8 returns: record complete-pack and loose-unit quantities separately on each new sale line; return only complete packs sold as packs; always restock an accepted return to its original batch; issue cash refunds regardless of the original payment method

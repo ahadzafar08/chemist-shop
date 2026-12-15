@@ -9,6 +9,7 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ${CHEMIST_BACKUP_HOST_PATH:?Set CHEMIST_BACKUP_HOST_PATH to a second drive or USB folder}:/var/lib/chemist-shop/backups
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -68,6 +69,18 @@ services:
       APP_SHOP_ID: ${APP_SHOP_ID:?Set APP_SHOP_ID in .env}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       NEAR_EXPIRY_DAYS: ${NEAR_EXPIRY_DAYS:-90}
+      CHEMIST_BACKUP_DIRECTORY: /var/lib/chemist-shop/backups
+      CHEMIST_SHOP_TIME_ZONE: ${CHEMIST_SHOP_TIME_ZONE:-Asia/Kolkata}
+      APP_OWNER_EMAIL: ${APP_OWNER_EMAIL:-}
+      APP_MAIL_FROM: ${APP_MAIL_FROM:-}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH:-true}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE:-true}
+    volumes:
+      - ${CHEMIST_BACKUP_HOST_PATH:?Set CHEMIST_BACKUP_HOST_PATH to a second drive or USB folder}:/var/lib/chemist-shop/backups
     depends_on:
         postgres:
             condition: service_healthy

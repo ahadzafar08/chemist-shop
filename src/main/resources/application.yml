@@ -1,6 +1,13 @@
 spring:
   codec:
     max-in-memory-size: 25MB
+  mail:
+    properties:
+      mail:
+        smtp:
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
   config:
     import: optional:file:.env[.properties]
   r2dbc:
@@ -22,6 +29,12 @@ server:
 chemist-shop:
   inventory:
     near-expiry-days: "${NEAR_EXPIRY_DAYS:90}"
+  backup:
+    directory: "${CHEMIST_BACKUP_DIRECTORY:}"
+    time-zone: "${CHEMIST_SHOP_TIME_ZONE:Asia/Kolkata}"
+  email:
+    owner-address: "${APP_OWNER_EMAIL:}"
+    from-address: "${APP_MAIL_FROM:}"
   security:
     issuer-uri: "${KEYCLOAK_ISSUER_URI:http://127.0.0.1:8081/realms/chemist-shop}"
     backchannel-issuer-uri: "${KEYCLOAK_BACKCHANNEL_ISSUER_URI:${KEYCLOAK_ISSUER_URI:http://127.0.0.1:8081/realms/chemist-shop}}"

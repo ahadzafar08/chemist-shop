@@ -376,16 +376,19 @@ Includes:
 Need local backup:
 
 ```text
-Every Day
+Daily after closing
+Weekly
+Before every update
 ```
 
 Store:
 
 ```text
-Local Backup Folder
+Second physical drive
 USB Drive
-Google Drive (optional)
 ```
+
+Keep 14 daily and 8 weekly copies. Do not rely only on the computer's system drive.
 
 ---
 
@@ -394,10 +397,13 @@ Google Drive (optional)
 Customer expects:
 
 ```text
-Excel Export
 CSV Export
 PDF Reports
 ```
+
+The initial reports are daily sales summary, sales by item, low stock, returns, and month-end totals. The initial release exports CSV and PDF only.
+
+An optional daily email to the owner contains only the net sales total. Email requires a configured SMTP provider and internet access; billing and sales remain local and must continue if email delivery fails.
 
 ---
 

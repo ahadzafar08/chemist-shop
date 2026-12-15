@@ -9,6 +9,7 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ${CHEMIST_BACKUP_HOST_PATH:?Set CHEMIST_BACKUP_HOST_PATH to a second drive or USB folder}:/var/lib/chemist-shop/backups
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s

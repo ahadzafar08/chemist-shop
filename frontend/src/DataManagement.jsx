@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './DataManagement.css'
 import { apiError } from './apiError'
 
@@ -10,6 +10,34 @@ function DataManagement({ csrfToken, onDataChanged }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [backupStatus, setBackupStatus] = useState('Checking scheduled backup status…')
+
+  useEffect(() => {
+    let active = true
+    fetch('/api/owner/data/backups/status', { credentials: 'same-origin' })
+      .then(async (response) => {
+        if (!response.ok) throw await apiError(response, 'Backup status could not be loaded.')
+        return response.json()
+      })
+      .then((result) => {
+        if (!active) return
+        setBackupStatus(result.successful
+          ? `Last ${result.type.toLowerCase()} backup completed at ${result.completedAt}.`
+          : result.type === 'NOT_RUN'
+            ? result.message
+            : `${result.message} Check the external drive and application logs.`)
+      })
+      .catch((requestError) => {
+        if (active) {
+          setBackupStatus(requestError instanceof Error
+            ? requestError.message
+            : 'Scheduled backup status could not be loaded.')
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   async function downloadFile(url, fallbackName) {
     setBusy(true)
@@ -134,6 +162,12 @@ function DataManagement({ csrfToken, onDataChanged }) {
         <p className="service-description">
           Restore replaces all current Chemist Shop records for this shop. It is
           transactional: if validation or restore fails, the current data stays intact.
+        </p>
+        <p className="service-description" role="status">{backupStatus}</p>
+        <p className="service-description">
+          Automatic JSON backups run daily at 11:05 pm and weekly on Sunday at 11:10 pm.
+          The system keeps 14 daily and 8 weekly copies on the configured second drive or USB.
+          Run <code>.\scripts\Update-ChemistShop.ps1</code> before updates to create a database backup first.
         </p>
       </article>
 
