@@ -43,7 +43,14 @@ public class DailySalesEmailJob {
         this.timeZone = ZoneId.of(timeZone);
     }
 
-    @Scheduled(cron = "0 20 23 * * *", zone = "${chemist-shop.backup.time-zone:Asia/Kolkata}")
+    // @Scheduled(cron = "0 05 23 * * *",
+    @Scheduled(cron = "${chemist-shop.schedule.backup-cron:0 50 22 * * *}",
+            zone = "${chemist-shop.backup.time-zone:Asia/Kolkata}")
+    @Scheduled(cron = "${chemist-shop.schedule.report-email-cron:0 55 22 * * *}",
+            zone = "${chemist-shop.backup.time-zone:Asia/Kolkata}")
+    @Scheduled(cron = "${chemist-shop.schedule.third-job-cron:0 5 23 * * *}",
+            zone = "${chemist-shop.backup.time-zone:Asia/Kolkata}")
+
     public void sendDailyNetSales() {
         if (recipient.isBlank() || sender.isBlank() || smtpHost.isBlank()) {
             LOGGER.warn("Daily sales email skipped: configure the owner email and SMTP settings.");
